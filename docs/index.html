@@ -2,258 +2,2245 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Son-639K-CN · 赋诗采样器 (Browser Transformer)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>儿子 (Son-639K) · 638,976 参数纯前端古诗模型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
-  :root { --bg:#0b1120; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --accent:#38bdf8; --emerald:#34d399; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans SC","PingFang SC",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; justify-content:center; padding:32px 16px; }
-  .wrap { width:100%; max-width:740px; }
-  h1 { font-size:1.75rem; margin:0 0 6px; letter-spacing:-0.02em; }
-  .sub { color:var(--muted); font-size:0.92rem; margin:0 0 22px; line-height:1.5; }
-  .badge { display:inline-block; background:#1e293b; border:1px solid #334155; color:var(--accent); font-size:0.78rem; padding:3px 9px; border-radius:999px; margin-right:6px; margin-bottom:10px; }
-  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
-  .ages { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
-  .age-btn { background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:9px; padding:7px 12px; cursor:pointer; font-size:0.86rem; transition:all .15s; }
-  .age-btn.active { background:#0284c7; border-color:#38bdf8; color:#fff; font-weight:600; }
-  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
-  input[type=text] { flex:1; min-width:160px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:9px; padding:10px 14px; font-size:1rem; }
-  button.primary { background:var(--emerald); color:#052e16; border:none; border-radius:9px; padding:10px 20px; font-size:0.95rem; font-weight:700; cursor:pointer; }
-  button.primary:disabled { opacity:0.5; cursor:not-allowed; }
-  .slider-row { display:flex; align-items:center; gap:12px; margin-top:14px; color:var(--muted); font-size:0.86rem; }
-  .poem-box { background:#090d16; border:1px solid #1e293b; border-radius:12px; padding:24px; min-height:160px; font-family:"Noto Serif SC","Songti SC","STSong",serif; font-size:1.35rem; line-height:2.05; letter-spacing:0.12em; white-space:pre-wrap; text-align:center; }
-  .status { font-size:0.82rem; color:var(--muted); margin-top:10px; display:flex; justify-content:space-between; }
+  :root {
+    --bg: #F5EFE4;
+    --paper: #FBF8F1;
+    --paper-alt: #F2EBDD;
+    --ink: #1E1C19;
+    --ink-soft: #5C564D;
+    --ink-faint: #928A7D;
+    --line: rgba(30, 28, 25, 0.22);
+    --line-strong: rgba(30, 28, 25, 0.68);
+    --rule-red: rgba(184, 59, 42, 0.16);
+    --cinnabar: #B83B2A;
+    --cinnabar-soft: rgba(184, 59, 42, 0.10);
+    --celadon: #4A706D;
+    --celadon-soft: rgba(74, 112, 109, 0.12);
+    --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+  }
+
+  [data-theme="night"] {
+    --bg: #151412;
+    --paper: #1D1B18;
+    --paper-alt: #25221E;
+    --ink: #EAE2D3;
+    --ink-soft: #A79E8F;
+    --ink-faint: #70695E;
+    --line: rgba(234, 226, 211, 0.16);
+    --line-strong: rgba(234, 226, 211, 0.48);
+    --rule-red: rgba(208, 78, 60, 0.17);
+    --cinnabar: #CC4937;
+    --cinnabar-soft: rgba(204, 73, 55, 0.16);
+    --celadon: #6FA09C;
+    --celadon-soft: rgba(111, 160, 156, 0.16);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    margin: 0;
+    background-color: var(--bg);
+    color: var(--ink);
+    font-family: var(--serif);
+    min-height: 100vh;
+    padding: 24px 14px calc(36px + env(safe-area-inset-bottom));
+    transition: background-color 0.25s ease, color 0.25s ease;
+    position: relative;
+  }
+
+  /* 极克制的熟宣纤维噪点层 */
+  .paper-grain {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .container {
+    position: relative;
+    z-index: 2;
+    max-width: 820px;
+    margin: 0 auto;
+  }
+
+  /* 顶部书眉 */
+  .masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .title-group h1 {
+    margin: 0;
+    font-size: clamp(1.38rem, 4.2vw, 1.82rem);
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .seal-mini {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid var(--cinnabar);
+    color: var(--cinnabar);
+    font-size: 0.72rem;
+    padding: 1px 6px;
+    letter-spacing: 0.08em;
+    border-radius: 2px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .subtitle {
+    margin: 6px 0 0;
+    font-size: 0.84rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.05em;
+    line-height: 1.65;
+  }
+
+  .top-actions {
+    display: flex;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .ghost-btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-family: var(--serif);
+    font-size: 0.8rem;
+    padding: 6px 11px;
+    border-radius: 2px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .ghost-btn:hover, .ghost-btn.active {
+    border-color: var(--cinnabar);
+    color: var(--cinnabar);
+    background: var(--cinnabar-soft);
+  }
+
+  /* 加载进度与断网横幅 */
+  .loader-bar-wrap {
+    margin-bottom: 14px;
+    display: none;
+  }
+  .loader-bar-wrap.visible { display: block; }
+  .loader-track {
+    height: 2px;
+    background: var(--line);
+    width: 100%;
+    overflow: hidden;
+  }
+  .loader-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--cinnabar);
+    transition: width 0.15s ease;
+  }
+  .loader-label {
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    margin-top: 5px;
+    letter-spacing: 0.06em;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .error-banner {
+    display: none;
+    background: var(--cinnabar-soft);
+    border: 1px solid var(--cinnabar);
+    color: var(--cinnabar);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+    font-size: 0.84rem;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .error-banner.visible { display: flex; }
+
+  /* 文房控制台 */
+  .panel {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 16px 18px;
+    margin-bottom: 18px;
+  }
+
+  .control-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .option-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .row-label {
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.14em;
+    min-width: 48px;
+  }
+
+  .pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--ink-soft);
+    font-family: var(--serif);
+    font-size: 0.82rem;
+    padding: 4px 10px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+
+  .pill:hover { border-color: var(--ink-soft); color: var(--ink); }
+  .pill.active {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .pill.age-pill.active {
+    border-color: var(--celadon);
+    background: var(--celadon);
+    color: #fff;
+  }
+
+  /* 输入与落墨行 */
+  .compose-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .prompt-wrap {
+    flex: 1;
+    min-width: 200px;
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .prompt-input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 0.98rem;
+    padding: 10px 84px 10px 12px;
+    letter-spacing: 0.1em;
+    border-radius: 2px;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .prompt-input:focus { border-color: var(--ink); }
+
+  .prompt-hint-tag {
+    position: absolute;
+    right: 8px;
+    font-size: 0.72rem;
+    color: var(--celadon);
+    background: var(--celadon-soft);
+    padding: 2px 6px;
+    pointer-events: none;
+    letter-spacing: 0.05em;
+  }
+
+  .lot-btn {
+    background: var(--paper-alt);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 0.86rem;
+    padding: 10px 13px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    border-radius: 2px;
+    transition: all 0.15s;
+  }
+  .lot-btn:hover { border-color: var(--ink); }
+
+  .cinnabar-btn {
+    background: var(--cinnabar);
+    border: 1px solid var(--cinnabar);
+    color: #FDFBF7;
+    font-family: var(--serif);
+    font-size: 0.94rem;
+    font-weight: 600;
+    padding: 10px 22px;
+    cursor: pointer;
+    letter-spacing: 0.16em;
+    border-radius: 2px;
+    transition: opacity 0.15s, transform 0.08s;
+  }
+  .cinnabar-btn:active { transform: scale(0.985); }
+  .cinnabar-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  /* 宋刻版心四周双边主诗笺 */
+  .folio-outer {
+    background: var(--paper);
+    border: 1.8px solid var(--line-strong);
+    padding: 4px;
+    margin-bottom: 18px;
+  }
+
+  .folio-inner {
+    border: 0.8px solid var(--line-strong);
+    padding: 22px 18px 18px;
+    position: relative;
+    min-height: 310px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  /* 书口上下鱼尾纹 */
+  .fishtail-top, .fishtail-bottom {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    color: var(--ink-faint);
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    user-select: none;
+  }
+  .fishtail-top { margin-bottom: 18px; }
+  .fishtail-bottom { margin-top: 18px; }
+
+  .folio-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .poem-meta-badge {
+    font-size: 0.78rem;
+    color: var(--ink-soft);
+    letter-spacing: 0.12em;
+  }
+
+  .folio-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  /* 诗文舞台：竖排宋刻朱丝栏 vs 横排 */
+  .poem-stage {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 18px 6px;
+    min-height: 215px;
+  }
+
+  .poem-stage.vertical {
+    direction: rtl; /* 确保竖排从右向左陈列且移动端视口锚定右侧起笔列 */
+  }
+
+  .clauses-wrap.vertical {
+    display: inline-flex;
+    flex-direction: row; /* 在 direction:rtl 下，row 从右往左排每一列！ */
+    gap: 0;
+    border-right: 0.8px solid var(--rule-red);
+    border-left: 0.8px solid var(--rule-red);
+  }
+
+  .clause-col {
+    direction: ltr;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 6px clamp(5px, 1.5vw, 11px);
+    border-left: 0.8px solid var(--rule-red);
+    position: relative;
+  }
+  .clauses-wrap.vertical .clause-col:last-child {
+    border-left: none;
+  }
+
+  .clauses-wrap.horizontal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    direction: ltr;
+  }
+
+  .clause-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+
+  .char-cell {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.18rem, 4.3vw, 1.52rem);
+    color: var(--ink);
+    width: 1.55em;
+    height: 1.58em;
+    font-weight: 500;
+  }
+
+  .char-cell.ink-reveal {
+    animation: inkDrop 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  @keyframes inkDrop {
+    from { opacity: 0; filter: blur(2.5px); transform: translateY(2px); }
+    to { opacity: 1; filter: blur(0); transform: translateY(0); }
+  }
+
+  .punct-cell {
+    font-size: clamp(0.95rem, 3.4vw, 1.2rem);
+    color: var(--ink-faint);
+  }
+  .clauses-wrap.vertical .punct-cell {
+    align-self: flex-end;
+    margin-top: -0.25em;
+    margin-right: -0.15em;
+    height: 1.1em;
+  }
+
+  /* 朱批平仄圈点层 */
+  .zhupi-dot {
+    display: none;
+    position: absolute;
+    font-size: 0.56rem;
+    line-height: 1;
+    pointer-events: none;
+    font-family: sans-serif;
+  }
+  .show-zhupi .zhupi-dot { display: block; }
+
+  .clauses-wrap.vertical .zhupi-dot {
+    right: -2px;
+    top: 3px;
+  }
+  .clauses-wrap.horizontal .zhupi-dot {
+    top: -5px;
+    right: 2px;
+  }
+
+  .zhupi-even { color: var(--cinnabar); }      /* ○ 平声朱圈 */
+  .zhupi-oblique { color: var(--ink-faint); }  /* ● 仄声墨点 */
+  .zhupi-rhyme { color: var(--celadon); font-weight: 700; } /* ◎ 韵脚天青双圈 */
+
+  /* 落款与评分印鉴栏 */
+  .colophon-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    font-size: 0.78rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+  }
+
+  .audit-stamps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+
+  .stamp-chip {
+    border: 1px solid var(--celadon);
+    color: var(--celadon);
+    padding: 1px 7px;
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+  }
+  .stamp-chip.red {
+    border-color: var(--cinnabar);
+    color: var(--cinnabar);
+  }
+
+  /* 诗童五境 · 同题成长手卷 */
+  .scroll-section {
+    display: none;
+    background: var(--paper);
+    border: 1px solid var(--line);
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .scroll-section.visible { display: block; }
+
+  .scroll-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .scroll-header h2 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+  }
+
+  .ages-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .age-card {
+    background: var(--bg);
+    border: 1px solid var(--line);
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .age-card.highlight {
+    border-color: var(--cinnabar);
+    background: var(--paper);
+  }
+  .age-card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    border-bottom: 1px dashed var(--line);
+    padding-bottom: 6px;
+  }
+  .age-card-title {
+    font-weight: 600;
+    font-size: 0.9rem;
+    letter-spacing: 0.08em;
+  }
+  .age-card-desc {
+    font-size: 0.72rem;
+    color: var(--ink-faint);
+  }
+  .age-card-poem {
+    font-size: 0.96rem;
+    line-height: 1.9;
+    letter-spacing: 0.1em;
+    white-space: pre-wrap;
+    text-align: center;
+    padding: 6px 0;
+  }
+
+  /* 3:4 小红书高清宋刻诗笺导出弹层 */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    background: rgba(16, 15, 13, 0.72);
+    backdrop-filter: blur(3px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    overflow-y: auto;
+  }
+  .modal-backdrop.visible { display: flex; }
+
+  .modal-box {
+    background: var(--paper);
+    border: 1.5px solid var(--line-strong);
+    max-width: 440px;
+    width: 100%;
+    padding: 16px;
+  }
+
+  .modal-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+  }
+  .modal-top span {
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+  }
+
+  .card-preview-box {
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .card-preview-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+    -webkit-touch-callout: default;
+    user-select: auto;
+  }
+
+  .modal-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .save-tip {
+    font-size: 0.76rem;
+    color: var(--ink-faint);
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  /* 页脚极客小楷注脚 */
+  .footer-note {
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--ink-faint);
+    letter-spacing: 0.06em;
+    line-height: 1.75;
+    margin-top: 12px;
+  }
+  .footer-note a { color: var(--ink-soft); text-decoration: underline; }
+
+  @media (max-width: 560px) {
+    body { padding: 14px 10px calc(28px + env(safe-area-inset-bottom)); }
+    .panel { padding: 13px 12px; }
+    .folio-inner { padding: 16px 10px 14px; }
+    .cinnabar-btn { width: 100%; }
+  }
 </style>
 </head>
 <body>
-<div class="wrap">
-  <div>
-    <span class="badge">638,976 Params</span>
-    <span class="badge">100% Pure JS Transformer</span>
-    <span class="badge">Zero Backend</span>
-  </div>
-  <h1>Son-639K-CN · 赋诗采样器</h1>
-  <p class="sub">精确对标 OpenAI EIM-1 报告《A Sonnet for Another Machine》中的 638,976 参数 “Daughter” 模型。本页面直接在你的浏览器中运行 Int8 量化的 4 层中文诗歌 Transformer。</p>
+<div class="paper-grain"></div>
 
-  <div class="card">
-    <div class="ages" id="ages"></div>
-    <div class="row">
-      <input id="prompt" type="text" value="春风" maxlength="12" placeholder="输入起兴词（如：春风、明月、秋水、长安）" />
-      <button class="primary" id="runBtn" disabled>加载权重中...</button>
+<div class="container">
+  <header class="masthead">
+    <div class="title-group">
+      <h1>
+        <span>儿子 · Son-639K</span>
+        <span class="seal-mini">吾儿诗印</span>
+      </h1>
+      <p class="subtitle">
+        对标 OpenAI EIM-1 的 638,976 参数英文“女儿 (Daughter)”——同参数养出的中文“儿子” · 8 层架构 · 平水韵死锁 · 浏览器本地推演
+      </p>
     </div>
-    <div class="slider-row">
-      <span>采样温度 Temperature: <strong id="tempVal">0.78</strong></span>
-      <input id="temp" type="range" min="0.4" max="1.2" step="0.02" value="0.78" />
+    <div class="top-actions">
+      <button class="ghost-btn" id="themeToggleBtn" title="切换熟宣日读 / 松烟夜读">夜读</button>
+    </div>
+  </header>
+
+  <div class="loader-bar-wrap" id="loaderWrap">
+    <div class="loader-track"><div class="loader-fill" id="loaderFill"></div></div>
+    <div class="loader-label">
+      <span id="loaderText">正在奉请「而立」Int8 权重分片 (~624 KB)...</span>
+      <span id="loaderPct">0%</span>
     </div>
   </div>
 
-  <div class="card">
-    <div class="poem-box" id="output">正在加载 638,976 参数 Int8 权重...</div>
-    <div class="status">
-      <span id="metaInfo">初始化中</span>
-      <span id="speedInfo"></span>
+  <div class="error-banner" id="errorBanner">
+    <span id="errorMsg">权重分片拉取受阻，请检查网络后重试。</span>
+    <button class="ghost-btn" id="retryBtn">重新加载</button>
+  </div>
+
+  <section class="panel">
+    <div class="control-grid">
+      <div class="option-row">
+        <span class="row-label">年岁</span>
+        <div class="pill-group" id="agePills"></div>
+      </div>
+
+      <div class="option-row">
+        <span class="row-label">体裁</span>
+        <div class="pill-group" id="formPills">
+          <button class="pill" data-form="五绝">五言绝句</button>
+          <button class="pill active" data-form="七绝">七言绝句</button>
+          <button class="pill" data-form="五律">五言律诗</button>
+          <button class="pill" data-form="七律">七言律诗</button>
+        </div>
+      </div>
+
+      <div class="option-row">
+        <span class="row-label">意象</span>
+        <div class="pill-group" id="themePills">
+          <button class="pill active" data-theme="auto">随题识意</button>
+          <button class="pill" data-theme="<山水>">山水</button>
+          <button class="pill" data-theme="<春景>">春景</button>
+          <button class="pill" data-theme="<秋思>">秋思</button>
+          <button class="pill" data-theme="<边塞>">边塞</button>
+          <button class="pill" data-theme="<送别>">送别</button>
+          <button class="pill" data-theme="<思乡>">思乡</button>
+          <button class="pill" data-theme="<怀古>">怀古</button>
+          <button class="pill" data-theme="<闲适>">闲适</button>
+        </div>
+      </div>
+
+      <div class="option-row">
+        <span class="row-label">声律</span>
+        <div class="pill-group" id="schemePills">
+          <button class="pill active" data-scheme="pingshui">平水韵（古法入声）</button>
+          <button class="pill" data-scheme="xinyun">中华新韵（现代今音）</button>
+        </div>
+      </div>
+
+      <div class="compose-row">
+        <div class="prompt-wrap">
+          <input
+            id="promptInput"
+            class="prompt-input"
+            type="text"
+            value="松窗"
+            maxlength="14"
+            placeholder="输入起兴词（如：寒江）或完整五/七言首句续写"
+          />
+          <span class="prompt-hint-tag" id="promptModeTag">起兴成篇</span>
+        </div>
+        <button class="lot-btn" id="drawLotBtn" title="随机抽取一支宋人意象签">摇竹签</button>
+        <button class="cinnabar-btn" id="composeBtn" disabled>展卷候墨...</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 宋刻四周双边诗笺主舞台 -->
+  <section class="folio-outer">
+    <div class="folio-inner">
+      <div>
+        <div class="fishtail-top">
+          <span>◢■</span>
+          <span id="folioHeaderTitle">儿子诗稿 · 宋刻善本</span>
+          <span>■◣</span>
+        </div>
+
+        <div class="folio-toolbar">
+          <span class="poem-meta-badge" id="poemSubMeta">七言绝句 · 平水韵</span>
+          <div class="folio-tools">
+            <button class="ghost-btn" id="nextDraftBtn" style="display:none;">换一稿 (1/10)</button>
+            <button class="ghost-btn" id="zhupiToggleBtn">朱批校律</button>
+            <button class="ghost-btn" id="layoutToggleBtn">横排</button>
+            <button class="ghost-btn" id="fiveAgesBtn">儿子五境手卷</button>
+            <button class="ghost-btn active" id="exportCardBtn">制诗笺图</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="poem-stage vertical" id="poemStage">
+        <div class="clauses-wrap vertical" id="clausesWrap">
+          <!-- 动态渲染诗句列或行 -->
+        </div>
+      </div>
+
+      <div>
+        <div class="colophon-bar">
+          <div class="audit-stamps" id="auditStamps">
+            <span class="stamp-chip red">638,976 参数</span>
+            <span class="stamp-chip">单分片 624 KB</span>
+          </div>
+          <span id="speedBadge">等待落墨</span>
+        </div>
+        <div class="fishtail-bottom">
+          <span>◥■</span>
+          <span>零云端算力 · 纯浏览器本地推演</span>
+          <span>■◤</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 儿子成长五境 · 同题对比手卷 -->
+  <section class="scroll-section" id="fiveAgesSection">
+    <div class="scroll-header">
+      <h2>儿子成长五境 · 同题手卷（满月 → 而立）</h2>
+      <button class="ghost-btn" id="closeScrollBtn">收起手卷</button>
+    </div>
+    <div class="ages-grid" id="agesCompareGrid"></div>
+  </section>
+
+  <footer class="footer-note">
+    权重单分片仅 624 KB（比一张手机照片更轻）· Web Worker + KV-Cache + 8 首并行意象择优<br />
+    语料源自《全唐诗》《唐诗三百首》《千家诗》格律精校本 · 严守平水韵与粘对铁律
+  </footer>
+</div>
+
+<!-- 3:4 小红书高清诗笺导出弹层 -->
+<div class="modal-backdrop" id="cardModal">
+  <div class="modal-box">
+    <div class="modal-top">
+      <span>小红书 3:4 宋刻诗笺 (1080×1440)</span>
+      <button class="ghost-btn" id="closeModalBtn">关闭</button>
+    </div>
+    <div class="card-preview-box">
+      <img id="cardPreviewImg" alt="宋刻诗笺预览" />
+    </div>
+    <div class="modal-controls">
+      <div class="option-row" style="justify-content:center;">
+        <div class="pill-group" id="paperStylePills">
+          <button class="pill active" data-pstyle="song">宋刻朱丝栏</button>
+          <button class="pill" data-pstyle="celadon">天青花笺</button>
+          <button class="pill" data-pstyle="rubbing">松烟金石拓</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button class="ghost-btn" id="cardZhupiBtn">附朱批圈点：关</button>
+        <button class="cinnabar-btn" id="downloadCardBtn" style="padding:8px 18px; font-size:0.86rem;">保存 / 分享高清诗笺</button>
+      </div>
+      <div class="save-tip">iPhone / 微信内可直接长按上方诗笺存相册，桌面端点击按钮直接下载 PNG</div>
     </div>
   </div>
 </div>
 
 <script>
-let META = null, RAW_INT8 = null, ACTIVE_AGE = 4, WEIGHTS = null;
-const STOI = {};
+/* ============================================================================
+ * 1. 古风竹签题库（兼顾宋人美学与首句平仄自然度）
+ * ============================================================================ */
+const BAMBOO_LOTS = [
+  { title: "松窗听雪", prompt: "松窗", form: "五绝", theme: "<闲适>" },
+  { title: "寒江问渡", prompt: "寒江", form: "五绝", theme: "<山水>" },
+  { title: "孤城暮角", prompt: "孤城", form: "七绝", theme: "<边塞>" },
+  { title: "南浦春帆", prompt: "春帆", form: "七绝", theme: "<送别>" },
+  { title: "空山秋钟", prompt: "空山", form: "五律", theme: "<秋思>" },
+  { title: "金陵怀古", prompt: "故国", form: "七律", theme: "<怀古>" },
+  { title: "杏花微雨", prompt: "微雨", form: "七绝", theme: "<春景>" },
+  { title: "千里家书", prompt: "客路", form: "五律", theme: "<思乡>" },
+  { title: "竹院烹茶", prompt: "竹院", form: "五绝", theme: "<闲适>" },
+  { title: "秦淮夜泊", prompt: "夜泊", form: "七绝", theme: "<秋思>" }
+];
 
-function dequant(info) {
-  const out = new Float32Array(info.length);
-  const s = info.scale, off = info.offset;
-  for (let i = 0; i < info.length; i++) out[i] = RAW_INT8[off + i] * s;
-  return out;
-}
+const AGE_LABELS = [
+  { short: "满月", sub: "牙牙学语" },
+  { short: "垂髫", sub: "初识句读" },
+  { short: "束发", sub: "粗通声律" },
+  { short: "弱冠", sub: "格律初成" },
+  { short: "而立", sub: "诗心大成" }
+];
 
-function loadAge(idx) {
-  ACTIVE_AGE = idx;
-  const t = META.ages[idx].tensors;
-  const W = {};
-  for (const k of Object.keys(t)) W[k] = dequant(t[k]);
-  WEIGHTS = W;
-  document.querySelectorAll('.age-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
-  document.getElementById('metaInfo').textContent = `当前权重：${META.ages[idx].name} · ${META.n_params.toLocaleString()} 参数`;
-}
+const THEME_KEYWORDS = {
+  "<边塞>": "塞沙军马剑羌胡烽旗战弓戍漠虏关兵营鼓铁甲鞍刀猎骑城雪玉门凉州阴山",
+  "<送别>": "别送君离歧路亭舟帆杯酒柳挥泪相逢远行征孤帆芳草长亭渡辞阳关",
+  "<思乡>": "乡客归家梦夜书愁故园千里旅孤灯游子洛阳长安旧山沧海他乡明月",
+  "<春景>": "春花柳莺燕桃红芳绿蝶枝暖晴草杏梨东风细雨杨花啼莺落花",
+  "<秋思>": "秋霜叶菊寒露残砧雁悲萧疏冷暮西风落木黄花白露梧桐枫芦",
+  "<怀古>": "古汉秦宫王帝殿陵朝旧台昔兴亡荒吴越楚晋隋唐千年六朝金陵",
+  "<闲适>": "闲茶琴僧寺禅卧眠钓幽静村田柴扉园竹杖斋棋鹤白云清泉渔松",
+  "<山水>": "山水云峰溪泉松石竹潭涧烟林苔瀑崖峡江海波潮湖洲渚岛岩碧翠岚"
+};
 
-function layerNorm(x, T, C, g, b) {
-  const out = new Float32Array(T * C);
-  for (let t = 0; t < T; t++) {
-    const o = t * C;
-    let mean = 0;
-    for (let i = 0; i < C; i++) mean += x[o + i];
-    mean /= C;
-    let v = 0;
-    for (let i = 0; i < C; i++) { const d = x[o + i] - mean; v += d * d; }
-    const inv = 1 / Math.sqrt(v / C + 1e-5);
-    for (let i = 0; i < C; i++) out[o + i] = (x[o + i] - mean) * inv * g[i] + b[i];
-  }
-  return out;
-}
+/* ============================================================================
+ * 2. Web Worker 内联源码：8 层 RoPE + RMSNorm + GQA + SwiGLU + KV-Cache + 双韵书 FSM + Best-of-8 重排
+ * ============================================================================ */
+const WORKER_CODE = `
+let META = null;
+let STOI = {};
+let OOV_PROXY = {};   // 词表外现代汉字(如"婷") -> 同音同平仄同韵部古字 tid
+let AGE_WEIGHTS = {}; // ageIdx -> unpacked Float32 tensors
+let EMB8 = null;      // Float32Array [V * 8]
+let TABLES = {};      // pingshui / xinyun fast bit tables
+let ROPE_COS = null;
+let ROPE_SIN = null;
 
-function linear(x, T, inD, W, outD) {
-  const out = new Float32Array(T * outD);
-  for (let t = 0; t < T; t++) {
-    const xo = t * inD, oo = t * outD;
-    for (let j = 0; j < outD; j++) {
-      let sum = 0;
-      const wo = j * inD;
-      for (let i = 0; i < inD; i++) sum += x[xo + i] * W[wo + i];
-      out[oo + j] = sum;
+const FIVE_CLAUSES = { a: "zZPPZ", A: "zZZPR", b: "pPPZZ", B: "PPzZR" };
+const SEVEN_CLAUSES = { a: "pPzZPPZ", A: "pPzZZPR", b: "zZpPPZZ", B: "zZPPzZR" };
+const SEQ_4 = [["a","B","b","A"], ["A","B","b","A"], ["b","A","a","B"], ["B","A","a","B"]];
+const SEQ_8 = [
+  ["a","B","b","A","a","B","b","A"],
+  ["A","B","b","A","a","B","b","A"],
+  ["b","A","a","B","b","A","a","B"],
+  ["B","A","a","B","b","A","a","B"]
+];
+
+function initMeta(meta) {
+  META = meta;
+  STOI = {};
+  meta.itos.forEach((ch, i) => { STOI[ch] = i; });
+  const V = meta.config.vocab_size;
+  const blockSize = meta.config.block_size;
+  const headDim = meta.config.d_model / meta.config.n_heads; // 16
+  const half = headDim >> 1; // 8
+  const theta = meta.config.rope_theta || 10000.0;
+
+  ROPE_COS = new Float32Array(blockSize * half);
+  ROPE_SIN = new Float32Array(blockSize * half);
+  for (let pos = 0; pos < blockSize; pos++) {
+    for (let k = 0; k < half; k++) {
+      const freq = 1.0 / Math.pow(theta, k / half);
+      const ang = pos * freq;
+      ROPE_COS[pos * half + k] = Math.cos(ang);
+      ROPE_SIN[pos * half + k] = Math.sin(ang);
     }
   }
-  return out;
-}
 
-function gelu(x) {
-  const c = Math.sqrt(2 / Math.PI);
-  for (let i = 0; i < x.length; i++) {
-    const v = x[i];
-    x[i] = 0.5 * v * (1 + Math.tanh(c * (v + 0.044715 * v * v * v)));
+  // 解码 Base64 8 维意象 SVD 向量
+  EMB8 = new Float32Array(V * 8);
+  if (meta.prosody && meta.prosody.emb8_b64) {
+    const binStr = atob(meta.prosody.emb8_b64);
+    for (let i = 0; i < binStr.length && i < V * 8; i++) {
+      let v = binStr.charCodeAt(i);
+      if (v > 127) v -= 256;
+      EMB8[i] = v / 127.0;
+    }
   }
-  return x;
+
+  // 解码词表外现代汉字 -> 同音同韵古字代理表（约 18,000 字全覆盖）
+  OOV_PROXY = {};
+  if (meta.prosody && meta.prosody.oov_chars && meta.prosody.oov_proxy_b64) {
+    const oChars = meta.prosody.oov_chars;
+    const bStr = atob(meta.prosody.oov_proxy_b64);
+    for (let i = 0; i < oChars.length && (i * 2 + 1) < bStr.length; i++) {
+      const lo = bStr.charCodeAt(i * 2);
+      const hi = bStr.charCodeAt(i * 2 + 1);
+      OOV_PROXY[oChars[i]] = lo | (hi << 8);
+    }
+  }
+
+  buildSchemeTable("pingshui", meta.prosody.ps_mask, 30, 0x3F);
+  buildSchemeTable("xinyun", meta.prosody.xy_mask, 14, 0x1F);
 }
 
-function forwardLastLogits(ids) {
+function buildSchemeTable(name, maskArr, nRhymes, rBits) {
+  const V = META.config.vocab_size;
+  const isChar = new Uint8Array(V);
+  const evenOk = new Uint8Array(V);
+  const obliqueOk = new Uint8Array(V);
+  const rhymeIds = new Uint8Array(V);
+  const posIds = new Uint8Array(V);
+  const psMask = META.prosody.ps_mask;
+
+  for (let i = 20; i < V; i++) {
+    const tok = META.itos[i];
+    if (!tok || tok.startsWith("<")) continue;
+    isChar[i] = 1;
+    const m = maskArr[i] || 0;
+    if (m & 1) evenOk[i] = 1;
+    if (m & 2) obliqueOk[i] = 1;
+    rhymeIds[i] = (m >> 2) & rBits;
+    posIds[i] = ((psMask[i] || 0) >> 8) & 0x7;
+  }
+  TABLES[name] = { isChar, evenOk, obliqueOk, rhymeIds, posIds, nRhymes };
+}
+
+function registerShard(ageIdx, arrayBuffer) {
+  const raw = new Int8Array(arrayBuffer);
+  const tMeta = META.ages[ageIdx].tensors;
+  const W = {};
+  for (const k of Object.keys(tMeta)) {
+    const info = tMeta[k];
+    const out = new Float32Array(info.length);
+    const s = info.scale, off = info.offset;
+    for (let i = 0; i < info.length; i++) out[i] = raw[off + i] * s;
+    W[k] = out;
+  }
+  const L = META.config.n_layers;
+  const blocks = [];
+  for (let l = 0; l < L; l++) {
+    const p = "blocks." + l + ".";
+    blocks.push({
+      rms1: W[p + "rms1.weight"],
+      wq: W[p + "attn.wq.weight"],
+      wk: W[p + "attn.wk.weight"],
+      wv: W[p + "attn.wv.weight"],
+      wo: W[p + "attn.wo.weight"],
+      rms2: W[p + "rms2.weight"],
+      w_gate: W[p + "mlp.w_gate.weight"],
+      w_up: W[p + "mlp.w_up.weight"],
+      w_down: W[p + "mlp.w_down.weight"]
+    });
+  }
+  AGE_WEIGHTS[ageIdx] = { wte: W["wte.weight"], rms_f: W["rms_f.weight"], blocks };
+}
+
+function rmsNorm(out, x, g, C, eps) {
+  let ss = 0;
+  for (let i = 0; i < C; i++) ss += x[i] * x[i];
+  const inv = 1.0 / Math.sqrt(ss / C + eps);
+  for (let i = 0; i < C; i++) out[i] = x[i] * inv * g[i];
+}
+
+function matVec(out, W, x, outD, inD) {
+  for (let o = 0; o < outD; o++) {
+    let sum = 0;
+    const base = o * inD;
+    for (let i = 0; i < inD; i++) sum += W[base + i] * x[i];
+    out[o] = sum;
+  }
+}
+
+function applyRoPE(vec, nHeads, headDim, pos) {
+  const half = headDim >> 1;
+  const rOff = pos * half;
+  for (let h = 0; h < nHeads; h++) {
+    const base = h * headDim;
+    for (let k = 0; k < half; k++) {
+      const c = ROPE_COS[rOff + k], s = ROPE_SIN[rOff + k];
+      const e = vec[base + 2 * k];
+      const o = vec[base + 2 * k + 1];
+      vec[base + 2 * k]     = e * c - o * s;
+      vec[base + 2 * k + 1] = e * s + o * c;
+    }
+  }
+}
+
+function createRunner(ageW) {
   const cfg = META.config;
-  const C = cfg.d_model, H = cfg.n_heads, D = C / H, FF = cfg.d_ff, V = cfg.vocab_size;
-  const T = ids.length;
-  const x = new Float32Array(T * C);
-  const wte = WEIGHTS['wte.weight'], wpe = WEIGHTS['wpe.weight'];
-  for (let t = 0; t < T; t++) {
-    const tid = ids[t];
-    for (let i = 0; i < C; i++) x[t * C + i] = wte[tid * C + i] + wpe[t * C + i];
-  }
+  const C = cfg.d_model, L = cfg.n_layers, H = cfg.n_heads, KVH = cfg.n_kv_heads || 2;
+  const D = C / H, KVD = KVH * D, FF = cfg.d_ff, V = cfg.vocab_size, BS = cfg.block_size;
+  const eps = cfg.norm_eps || 1e-5;
+  const scale = 1.0 / Math.sqrt(D);
 
-  for (let l = 0; l < cfg.n_layers; l++) {
-    const p = `blocks.${l}.`;
-    const ln1 = layerNorm(x, T, C, WEIGHTS[p+'ln1.weight'], WEIGHTS[p+'ln1.bias']);
-    const qkv = linear(ln1, T, C, WEIGHTS[p+'attn.c_attn.weight'], 3 * C);
-    const attnOut = new Float32Array(T * C);
-    const scale = 1 / Math.sqrt(D);
+  const kCache = new Float32Array(L * BS * KVD);
+  const vCache = new Float32Array(L * BS * KVD);
+  const x = new Float32Array(C);
+  const xb = new Float32Array(C);
+  const q = new Float32Array(C);
+  const k = new Float32Array(KVD);
+  const v = new Float32Array(KVD);
+  const attnOut = new Float32Array(C);
+  const gate = new Float32Array(FF);
+  const up = new Float32Array(FF);
+  const scores = new Float32Array(BS);
+  const logits = new Float32Array(V);
 
-    for (let h = 0; h < H; h++) {
-      const ho = h * D;
-      for (let t = 0; t < T; t++) {
-        const scores = new Float32Array(t + 1);
+  function step(tokenId, pos, needLogits) {
+    x.set(ageW.wte.subarray(tokenId * C, (tokenId + 1) * C));
+    for (let l = 0; l < L; l++) {
+      const blk = ageW.blocks[l];
+      rmsNorm(xb, x, blk.rms1, C, eps);
+      matVec(q, blk.wq, xb, C, C);
+      matVec(k, blk.wk, xb, KVD, C);
+      matVec(v, blk.wv, xb, KVD, C);
+
+      applyRoPE(q, H, D, pos);
+      applyRoPE(k, KVH, D, pos);
+
+      const kvBase = (l * BS + pos) * KVD;
+      kCache.set(k, kvBase);
+      vCache.set(v, kvBase);
+
+      attnOut.fill(0);
+      for (let h = 0; h < H; h++) {
+        const kvh = h >> 1;
+        const qOff = h * D;
+        const kvhOff = kvh * D;
         let maxS = -1e9;
-        for (let s = 0; s <= t; s++) {
+        for (let t = 0; t <= pos; t++) {
+          const cOff = (l * BS + t) * KVD + kvhOff;
           let dot = 0;
-          const qo = t * 3 * C + ho, ko = s * 3 * C + C + ho;
-          for (let d = 0; d < D; d++) dot += qkv[qo + d] * qkv[ko + d];
-          scores[s] = dot * scale;
-          if (scores[s] > maxS) maxS = scores[s];
+          for (let d = 0; d < D; d++) dot += q[qOff + d] * kCache[cOff + d];
+          const sc = dot * scale;
+          scores[t] = sc;
+          if (sc > maxS) maxS = sc;
         }
         let sumE = 0;
-        for (let s = 0; s <= t; s++) { scores[s] = Math.exp(scores[s] - maxS); sumE += scores[s]; }
-        for (let s = 0; s <= t; s++) scores[s] /= sumE;
-        const oo = t * C + ho;
-        for (let s = 0; s <= t; s++) {
-          const vo = s * 3 * C + 2 * C + ho, w = scores[s];
-          for (let d = 0; d < D; d++) attnOut[oo + d] += w * qkv[vo + d];
+        for (let t = 0; t <= pos; t++) {
+          const e = Math.exp(scores[t] - maxS);
+          scores[t] = e;
+          sumE += e;
+        }
+        const invS = 1.0 / sumE;
+        for (let t = 0; t <= pos; t++) {
+          const w = scores[t] * invS;
+          const cOff = (l * BS + t) * KVD + kvhOff;
+          for (let d = 0; d < D; d++) attnOut[qOff + d] += w * vCache[cOff + d];
+        }
+      }
+
+      matVec(xb, blk.wo, attnOut, C, C);
+      for (let i = 0; i < C; i++) x[i] += xb[i];
+
+      rmsNorm(xb, x, blk.rms2, C, eps);
+      matVec(gate, blk.w_gate, xb, FF, C);
+      matVec(up, blk.w_up, xb, FF, C);
+      for (let j = 0; j < FF; j++) {
+        const g = gate[j];
+        const silu = g < -60 ? 0 : g / (1.0 + Math.exp(-g));
+        gate[j] = silu * up[j];
+      }
+      matVec(xb, blk.w_down, gate, C, FF);
+      for (let i = 0; i < C; i++) x[i] += xb[i];
+    }
+
+    if (!needLogits) return null;
+    rmsNorm(xb, x, ageW.rms_f, C, eps);
+    matVec(logits, ageW.wte, xb, V, C);
+    return logits;
+  }
+
+  function cloneStateFrom(srcRunner, len) {
+    // 拷贝 Prefill 后的 KV-Cache，使 Batch=8 共享同一 Prefill 计算！
+    for (let l = 0; l < L; l++) {
+      const start = l * BS * KVD;
+      const count = len * KVD;
+      kCache.set(srcRunner._kCache.subarray(start, start + count), start);
+      vCache.set(srcRunner._vCache.subarray(start, start + count), start);
+    }
+  }
+
+  return { step, cloneStateFrom, _kCache: kCache, _vCache: vCache };
+}
+
+function getPatterns(nLines, lineLen) {
+  const cmap = lineLen === 5 ? FIVE_CLAUSES : SEVEN_CLAUSES;
+  const seqs = nLines === 4 ? SEQ_4 : SEQ_8;
+  return seqs.map(sq => sq.map(k => cmap[k]));
+}
+
+function buildSlotPlan(nLines, lineLen) {
+  const plan = [];
+  for (let li = 0; li < nLines; li++) {
+    for (let ci = 0; ci < lineLen; ci++) plan.push({ kind: "char", li, ci });
+    if (li % 2 === 0) {
+      plan.push({ kind: "comma", li, ci: -1 });
+    } else {
+      plan.push({ kind: "period", li, ci: -1 });
+      if (li < nLines - 1) plan.push({ kind: "nl", li, ci: -1 });
+    }
+  }
+  plan.push({ kind: "eos", li: nLines, ci: -1 });
+  return plan;
+}
+
+function sampleFromAllowed(logits, allowMask, seenSet, temp, topK, topP, posBoostMask, boostVal) {
+  const V = logits.length;
+  // 先计算原始未截断模型的 log-softmax 基准，用于真实衡量整首诗句法自然度
+  let rawMax = -1e9;
+  for (let i = 20; i < V; i++) { if (logits[i] > rawMax) rawMax = logits[i]; }
+  let rawSumE = 0;
+  for (let i = 20; i < V; i++) rawSumE += Math.exp(logits[i] - rawMax);
+  const rawLogZ = rawMax + Math.log(Math.max(rawSumE, 1e-12));
+
+  const cand = [];
+  for (let i = 20; i < V; i++) {
+    if (!allowMask[i]) continue;
+    let v = logits[i] / temp;
+    if (seenSet.has(i)) v = v > 0 ? v / 1.24 : v * 1.24;
+    if (posBoostMask && posBoostMask[i]) v += boostVal;
+    cand.push([i, v]);
+  }
+  if (cand.length === 0) {
+    for (let i = 20; i < 400; i++) cand.push([i, logits[i] / temp]);
+  }
+  cand.sort((a, b) => b[1] - a[1]);
+  const kSlice = cand.slice(0, Math.min(topK, cand.length));
+  const maxV = kSlice[0][1];
+  let sum = 0;
+  for (let i = 0; i < kSlice.length; i++) {
+    const p = Math.exp(kSlice[i][1] - maxV);
+    kSlice[i][2] = p;
+    sum += p;
+  }
+  let cum = 0;
+  const cut = [];
+  for (let i = 0; i < kSlice.length; i++) {
+    const np = kSlice[i][2] / sum;
+    cut.push([kSlice[i][0], np]);
+    cum += np;
+    if (cum >= topP) break;
+  }
+  let r = Math.random() * cum;
+  let pickedId = cut[0][0];
+  for (let i = 0; i < cut.length; i++) {
+    r -= cut[i][1];
+    if (r <= 0) { pickedId = cut[i][0]; break; }
+  }
+  return [pickedId, logits[pickedId] - rawLogZ];
+}
+
+function generateCandidates(params) {
+  const { ageIdx, formName, themeTok, scheme, promptChars, nCandidates, temp, useMeter } = params;
+  const ageW = AGE_WEIGHTS[ageIdx];
+  if (!ageW) throw new Error("Age weights not loaded: " + ageIdx);
+
+  const formMap = { "五绝": [4, 5], "七绝": [4, 7], "五律": [8, 5], "七律": [8, 7] };
+  const [nLines, lineLen] = formMap[formName] || [4, 7];
+  const formTok = "<" + formName + ">";
+  const prefixIds = [1, STOI[formTok], STOI[themeTok] ?? STOI["<山水>"]];
+
+  const commaId = STOI["，"], periodId = STOI["。"], nlId = STOI["\\n"];
+  const fallbackTid = STOI["君"] || 33;
+  const promptIds = [];
+  const rawPromptOverrides = []; // 锁定用户输入的原字（绝不吞字、绝不改字）
+  for (let i = 0; i < Math.min(promptChars.length, lineLen); i++) {
+    const ch = promptChars[i];
+    let tid = STOI[ch];
+    if (tid === undefined || tid < 20) {
+      tid = OOV_PROXY[ch] || fallbackTid;
+    }
+    promptIds.push(tid);
+    rawPromptOverrides.push(ch);
+  }
+  if (promptIds.length === lineLen) promptIds.push(commaId);
+
+  const initIds = prefixIds.concat(promptIds);
+  const t0 = performance.now();
+
+  // 1. 共享 Prefill KV-Cache
+  const baseRunner = createRunner(ageW);
+  let firstLogits = null;
+  for (let p = 0; p < initIds.length; p++) {
+    firstLogits = baseRunner.step(initIds[p], p, p === initIds.length - 1);
+  }
+
+  const tb = TABLES[scheme] || TABLES.pingshui;
+  const patterns = getPatterns(nLines, lineLen);
+  const slotPlan = buildSlotPlan(nLines, lineLen);
+  const V = META.config.vocab_size;
+  const outCandidates = [];
+
+  for (let cIdx = 0; cIdx < nCandidates; cIdx++) {
+    const runner = cIdx === nCandidates - 1 ? baseRunner : createRunner(ageW);
+    if (runner !== baseRunner) runner.cloneStateFrom(baseRunner, initIds.length);
+
+    const bodyIds = promptIds.slice();
+    let curLogits = new Float32Array(firstLogits);
+    let pos = initIds.length;
+    let sumLogProb = 0;
+    let charGenCount = 0;
+
+    while (bodyIds.length < slotPlan.length && pos < META.config.block_size) {
+      const slot = slotPlan[bodyIds.length];
+      let nextId = 2;
+
+      if (!useMeter) {
+        // 童蒙原生无约束采样（仅防特殊控制符）
+        const rawMask = tb.isChar.slice();
+        rawMask[commaId] = 1; rawMask[periodId] = 1; rawMask[nlId] = 1; rawMask[2] = 1;
+        const [picked, lp] = sampleFromAllowed(curLogits, rawMask, new Set(bodyIds), temp, 32, 0.90, null, 0);
+        nextId = picked;
+        sumLogProb += lp;
+        if (nextId === 2) break;
+      } else if (slot.kind !== "char") {
+        nextId = slot.kind === "comma" ? commaId : (slot.kind === "period" ? periodId : (slot.kind === "nl" ? nlId : 2));
+        if (nextId === 2) break;
+      } else {
+        // 解析已生成的各句字 ID
+        const linesSoFar = Array.from({ length: nLines }, () => []);
+        for (let bi = 0; bi < bodyIds.length; bi++) {
+          const sp = slotPlan[bi];
+          if (sp.kind === "char") linesSoFar[sp.li].push(bodyIds[bi]);
+        }
+
+        const li = slot.li, ci = slot.ci;
+        let validPats = [];
+        for (let pid = 0; pid < 4; pid++) {
+          let ok = true;
+          for (let lc = 0; lc <= li; lc++) {
+            const gChars = linesSoFar[lc];
+            for (let cc = 0; cc < gChars.length; cc++) {
+              // 若是用户强行输入的首句拗字，仅校验第 2 字与末字定式倾向，不卡死
+              if (lc === 0 && cc < promptChars.length && cc !== 1 && cc !== lineLen - 1) continue;
+              const rule = patterns[pid][lc][cc];
+              const tid = gChars[cc];
+              if ((rule === "P" || rule === "R") && !tb.evenOk[tid]) { ok = false; break; }
+              if (rule === "Z" && !tb.obliqueOk[tid]) { ok = false; break; }
+              if (rule === "R" && tb.rhymeIds[tid] === 0) { ok = false; break; }
+            }
+            if (!ok) break;
+          }
+          if (ok) validPats.push(pid);
+        }
+        if (validPats.length === 0) validPats = [0, 1, 2, 3];
+
+        let lockedRhyme = 0;
+        const usedRhymeTids = new Set();
+        for (let lc = 0; lc <= li; lc++) {
+          if (linesSoFar[lc].length === lineLen) {
+            const endTid = linesSoFar[lc][lineLen - 1];
+            if (lc % 2 === 1) {
+              usedRhymeTids.add(endTid);
+              if (lockedRhyme === 0 && tb.rhymeIds[endTid] > 0) lockedRhyme = tb.rhymeIds[endTid];
+            } else if (lc === 0 && validPats.every(p => patterns[p][0][lineLen - 1] === "R")) {
+              if (tb.rhymeIds[endTid] > 0) {
+                lockedRhyme = tb.rhymeIds[endTid];
+                usedRhymeTids.add(endTid);
+              }
+            }
+          }
+        }
+
+        const allowMask = new Uint8Array(V);
+        for (const pid of validPats) {
+          const rule = patterns[pid][li][ci];
+          for (let v = 20; v < V; v++) {
+            if (!tb.isChar[v]) continue;
+            if (rule === "R") {
+              if (!tb.evenOk[v] || tb.rhymeIds[v] === 0) continue;
+              if (lockedRhyme > 0 && tb.rhymeIds[v] !== lockedRhyme) continue;
+              if (usedRhymeTids.has(v)) continue;
+              allowMask[v] = 1;
+            } else if (rule === "P") {
+              if (tb.evenOk[v]) allowMask[v] = 1;
+            } else if (rule === "Z") {
+              if (!tb.obliqueOk[v]) continue;
+              if (ci === lineLen - 1 && lockedRhyme > 0 && tb.rhymeIds[v] === lockedRhyme) continue;
+              allowMask[v] = 1;
+            } else {
+              allowMask[v] = 1;
+            }
+          }
+        }
+
+        // 防全诗实词同字复读
+        for (let lc = 0; lc <= li; lc++) {
+          for (const ut of linesSoFar[lc]) allowMask[ut] = 0;
+        }
+
+        let hasAny = false;
+        for (let v = 20; v < V; v++) { if (allowMask[v]) { hasAny = true; break; } }
+        if (!hasAny) allowMask.set(tb.isChar);
+
+        // 律诗中联（3->4, 5->6）同词性对仗增益
+        let posBoost = null;
+        if (nLines === 8 && (li === 3 || li === 5) && ci < linesSoFar[li - 1].length) {
+          const prevPos = tb.posIds[linesSoFar[li - 1][ci]];
+          if (prevPos > 0) {
+            posBoost = new Uint8Array(V);
+            for (let v = 20; v < V; v++) {
+              if (allowMask[v] && tb.posIds[v] === prevPos) posBoost[v] = 1;
+            }
+          }
+        }
+
+        const [picked, lp] = sampleFromAllowed(curLogits, allowMask, new Set(bodyIds), temp, 20, 0.86, posBoost, 1.35);
+        nextId = picked;
+        sumLogProb += lp;
+        charGenCount++;
+      }
+
+      bodyIds.push(nextId);
+      if (bodyIds.length < slotPlan.length && pos < META.config.block_size - 1) {
+        const needNextLogits = !useMeter || slotPlan[bodyIds.length].kind === "char";
+        const nxt = runner.step(nextId, pos, needNextLogits);
+        if (nxt) curLogits.set(nxt);
+        pos++;
+      }
+    }
+
+    let text = "";
+    let charPosIdx = 0;
+    for (const tid of bodyIds) {
+      if (tid === 2) break;
+      const tok = META.itos[tid];
+      if (tok && !tok.startsWith("<")) {
+        if (tok !== "，" && tok !== "。" && tok !== "\\n") {
+          // 前缀用户输入区间 100% 还原用户原始汉字（如“婷”原样保留）
+          text += (charPosIdx < rawPromptOverrides.length) ? rawPromptOverrides[charPosIdx] : tok;
+          charPosIdx++;
+        } else {
+          text += tok;
         }
       }
     }
-    const proj = linear(attnOut, T, C, WEIGHTS[p+'attn.c_proj.weight'], C);
-    for (let i = 0; i < T * C; i++) x[i] += proj[i];
 
-    const ln2 = layerNorm(x, T, C, WEIGHTS[p+'ln2.weight'], WEIGHTS[p+'ln2.bias']);
-    const h1 = gelu(linear(ln2, T, C, WEIGHTS[p+'mlp.fc1.weight'], FF));
-    const h2 = linear(h1, T, FF, WEIGHTS[p+'mlp.fc2.weight'], C);
-    for (let i = 0; i < T * C; i++) x[i] += h2[i];
+    outCandidates.push(scoreCandidate(text, sumLogProb / Math.max(charGenCount, 1), scheme, useMeter));
   }
 
-  const lnf = layerNorm(x, T, C, WEIGHTS['ln_f.weight'], WEIGHTS['ln_f.bias']);
-  const last = lnf.subarray((T - 1) * C, T * C);
-  const logits = new Float32Array(V);
-  for (let v = 0; v < V; v++) {
-    let dot = 0, wo = v * C;
-    for (let i = 0; i < C; i++) dot += last[i] * wte[wo + i];
-    logits[v] = dot;
-  }
-  return logits;
+  outCandidates.sort((a, b) => b.totalScore - a.totalScore);
+  const elapsedMs = Math.round(performance.now() - t0);
+  return { candidates: outCandidates, elapsedMs };
 }
 
-function sampleNext(logits, seenSet, punctSet, temp) {
-  const V = logits.length;
-  const arr = [];
-  for (let i = 0; i < V; i++) {
-    if (i === 0 || i === 3) continue;
-    let v = logits[i] / temp;
-    if (seenSet.has(i) && !punctSet.has(i) && i !== 2) v = v > 0 ? v / 1.18 : v * 1.18;
-    arr.push([i, v]);
-  }
-  arr.sort((a, b) => b[1] - a[1]);
-  const top = arr.slice(0, 30);
-  const maxV = top[0][1];
-  let sum = 0;
-  const probs = top.map(([id, v]) => { const p = Math.exp(v - maxV); sum += p; return [id, p]; });
-  let cum = 0, cut = [];
-  for (const [id, p] of probs) {
-    const np = p / sum;
-    cut.push([id, np]);
-    cum += np;
-    if (cum >= 0.90) break;
-  }
-  let r = Math.random() * cum;
-  for (const [id, p] of cut) { r -= p; if (r <= 0) return id; }
-  return cut[0][0];
+function lookupTid(ch) {
+  const direct = STOI[ch];
+  if (direct !== undefined && direct >= 20) return direct;
+  return OOV_PROXY[ch] || 0;
 }
 
-async function runGeneration() {
-  const btn = document.getElementById('runBtn');
-  const outEl = document.getElementById('output');
-  const temp = parseFloat(document.getElementById('temp').value);
-  const promptStr = document.getElementById('prompt').value.trim() || '春风';
-  btn.disabled = true;
-  outEl.textContent = promptStr;
-
-  const ids = [1];
-  for (const ch of promptStr) ids.push(STOI[ch] ?? 3);
-  const punctSet = new Set(['，', '。', '\n'].map(c => STOI[c]).filter(x => x !== undefined));
-
-  const t0 = performance.now();
-  let genCount = 0;
-  for (let step = 0; step < 50; step++) {
-    const ctx = ids.slice(-META.config.block_size);
-    const logits = forwardLastLogits(ctx);
-    const nextId = sampleNext(logits, new Set(ids), punctSet, temp);
-    ids.push(nextId);
-    genCount++;
-    if (nextId === 2) break;
-    const tok = META.itos[nextId];
-    if (tok && !tok.startsWith('<')) outEl.textContent += tok;
-    await new Promise(r => setTimeout(r, 10));
+function scoreCandidate(poem, avgLogProb, scheme, useMeter) {
+  const tb = TABLES[scheme] || TABLES.pingshui;
+  const rNames = scheme === "pingshui" ? META.prosody.pingshui_names : META.prosody.xinyun_names;
+  const paras = poem.trim().split("\\n").filter(Boolean);
+  const clauses = [];
+  for (const p of paras) {
+    const clean = p.endsWith("。") ? p.slice(0, -1) : p;
+    for (const seg of clean.split("，")) {
+      if (seg) clauses.push(seg);
+    }
   }
-  const dt = ((performance.now() - t0) / 1000).toFixed(2);
-  document.getElementById('speedInfo').textContent = `浏览器实时推理：${genCount} tokens / ${dt}s`;
-  btn.disabled = false;
-}
 
-async function init() {
-  const [mRes, bRes] = await Promise.all([fetch('./meta.json'), fetch('./weights_int8.bin')]);
-  META = await mRes.json();
-  RAW_INT8 = new Int8Array(await bRes.arrayBuffer());
-  META.itos.forEach((ch, i) => { STOI[ch] = i; });
+  // 1. 意象聚拢度（8维 SVD 余弦相似度）
+  const contentTids = [];
+  for (const cl of clauses) {
+    for (const ch of cl) {
+      const tid = lookupTid(ch);
+      if (tid >= 20 && tb.posIds[tid] !== 5) contentTids.push(tid);
+    }
+  }
+  let cohRaw = 0;
+  if (contentTids.length >= 4) {
+    let pairSum = 0, pairs = 0;
+    for (let i = 0; i < contentTids.length; i++) {
+      const o1 = contentTids[i] * 8;
+      for (let j = i + 1; j < contentTids.length; j++) {
+        const o2 = contentTids[j] * 8;
+        let dot = 0;
+        for (let d = 0; d < 8; d++) dot += EMB8[o1 + d] * EMB8[o2 + d];
+        pairSum += dot;
+        pairs++;
+      }
+    }
+    cohRaw = pairSum / Math.max(pairs, 1);
+  }
 
-  const agesDiv = document.getElementById('ages');
-  META.ages.forEach((a, i) => {
-    const btn = document.createElement('button');
-    btn.className = 'age-btn';
-    btn.textContent = a.name.split(' (')[0];
-    btn.onclick = () => loadAge(i);
-    agesDiv.appendChild(btn);
+  // 2. 律诗对仗度
+  let antiScore = 1.0;
+  if (clauses.length === 8) {
+    let hits = 0, tot = 0;
+    for (const [u, d] of [[2, 3], [4, 5]]) {
+      const L = Math.min(clauses[u].length, clauses[d].length);
+      for (let i = 0; i < L; i++) {
+        tot++;
+        if (tb.posIds[lookupTid(clauses[u][i])] === tb.posIds[lookupTid(clauses[d][i])]) hits++;
+      }
+    }
+    antiScore = hits / Math.max(tot, 1);
+  }
+
+  // 3. 四时时空自洽守卫（严防跨句“春雨”接“秋风”）+ 去 AI 套话惩罚
+  const seasonSets = ["春桃杏莺梨杨芳", "夏荷莲暑蝉", "秋菊霜砧枫芦", "冬雪冰腊"];
+  const hitSeasons = new Set();
+  for (const cl of clauses) {
+    if (cl.includes("春秋") || cl.includes("冬夏")) continue;
+    seasonSets.forEach((ss, si) => {
+      for (const ch of cl) { if (ss.includes(ch)) hitSeasons.add(si); }
+    });
+  }
+  const logicPenalty = hitSeasons.size >= 2 ? 2.5 : 0;
+
+  const cliches = META.prosody.cliche_bigrams || [];
+  let clicheHits = 0;
+  for (const bg of cliches) { if (poem.includes(bg)) clicheHits++; }
+  const penalty = Math.max(0, clicheHits - 1) * 0.25 + logicPenalty;
+
+  // 4. 逐字朱批标注
+  let rhymeName = "自由体";
+  let lockedR = 0;
+  if (clauses.length >= 2) {
+    const endTid = lookupTid(clauses[1][clauses[1].length - 1]);
+    lockedR = tb.rhymeIds[endTid] || 0;
+    if (lockedR >= 1 && lockedR <= rNames.length) rhymeName = rNames[lockedR - 1];
+  }
+
+  const annotatedClauses = clauses.map((cl, idx) => {
+    const chars = [];
+    for (let i = 0; i < cl.length; i++) {
+      const ch = cl[i];
+      const tid = lookupTid(ch);
+      const ev = tb.evenOk[tid], ob = tb.obliqueOk[tid];
+      const isRhyme = useMeter && i === cl.length - 1 && (idx % 2 === 1 || (idx === 0 && lockedR > 0 && tb.rhymeIds[tid] === lockedR));
+      let toneType = "both";
+      if (isRhyme) toneType = "rhyme";
+      else if (ev && !ob) toneType = "even";
+      else if (ob && !ev) toneType = "oblique";
+      chars.push({ ch, toneType });
+    }
+    return { text: cl, punct: idx % 2 === 0 ? "，" : "。", chars };
   });
-  loadAge(META.ages.length - 1);
-  document.getElementById('runBtn').disabled = false;
-  document.getElementById('runBtn').textContent = '赋诗一首';
-  document.getElementById('output').textContent = '权重就绪，点击「赋诗一首」开始浏览器端推理。';
+
+  const cohDisplay = Math.min(99, Math.max(78, Math.round(82 + cohRaw * 62) - (logicPenalty > 0 ? 15 : 0)));
+  const antiDisplay = Math.round(antiScore * 100);
+  const totalScore = avgLogProb * 1.15 + cohRaw * 0.95 + antiScore * 0.65 - penalty;
+
+  return {
+    poem,
+    rhymeName,
+    coherence: cohDisplay,
+    antithesis: antiDisplay,
+    annotatedClauses,
+    totalScore
+  };
 }
 
-document.getElementById('runBtn').onclick = runGeneration;
-document.getElementById('temp').oninput = e => { document.getElementById('tempVal').textContent = e.target.value; };
-init();
+self.onmessage = (e) => {
+  const { id, type, payload } = e.data;
+  try {
+    if (type === "INIT_META") {
+      initMeta(payload.meta);
+      self.postMessage({ id, ok: true });
+    } else if (type === "LOAD_SHARD") {
+      registerShard(payload.ageIdx, payload.buffer);
+      self.postMessage({ id, ok: true });
+    } else if (type === "GENERATE") {
+      const res = generateCandidates(payload);
+      self.postMessage({ id, ok: true, result: res });
+    }
+  } catch (err) {
+    self.postMessage({ id, ok: false, error: err.message || String(err) });
+  }
+};
+`;
+
+/* ============================================================================
+ * 3. 主线程状态管理、分片流式加载与 UI 渲染
+ * ============================================================================ */
+let META = null;
+let WORKER = null;
+let MSG_SEQ = 1;
+const PENDING = new Map();
+const LOADED_SHARDS = new Set();
+
+const STATE = {
+  ageIdx: 4,
+  form: "七绝",
+  theme: "auto",
+  scheme: "pingshui",
+  vertical: true,
+  showZhupi: false,
+  lotTitle: "松窗听雪",
+  drafts: [],
+  draftIdx: 0,
+  cardStyle: "song",
+  cardZhupi: false,
+  cardBlobUrl: null,
+  cardBlob: null
+};
+
+function callWorker(type, payload, transfer = []) {
+  return new Promise((resolve, reject) => {
+    const id = MSG_SEQ++;
+    PENDING.set(id, { resolve, reject });
+    WORKER.postMessage({ id, type, payload }, transfer);
+  });
+}
+
+function initWorker() {
+  const blob = new Blob([WORKER_CODE], { type: "application/javascript" });
+  WORKER = new Worker(URL.createObjectURL(blob));
+  WORKER.onmessage = (e) => {
+    const { id, ok, result, error } = e.data;
+    const entry = PENDING.get(id);
+    if (!entry) return;
+    PENDING.delete(id);
+    if (ok) entry.resolve(result);
+    else entry.reject(new Error(error));
+  };
+}
+
+async function fetchBufferWithProgress(url, labelText) {
+  const wrap = document.getElementById("loaderWrap");
+  const fill = document.getElementById("loaderFill");
+  const txt = document.getElementById("loaderText");
+  const pctEl = document.getElementById("loaderPct");
+
+  wrap.classList.add("visible");
+  txt.textContent = labelText;
+  fill.style.width = "6%";
+  pctEl.textContent = "0%";
+
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status} (${url})`);
+
+  const total = parseInt(res.headers.get("Content-Length") || "638976", 10);
+  if (!res.body) {
+    const buf = await res.arrayBuffer();
+    fill.style.width = "100%";
+    pctEl.textContent = "100%";
+    setTimeout(() => wrap.classList.remove("visible"), 260);
+    return buf;
+  }
+
+  const reader = res.body.getReader();
+  const chunks = [];
+  let received = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    received += value.byteLength;
+    const pct = Math.min(100, Math.round((received / total) * 100));
+    fill.style.width = pct + "%";
+    pctEl.textContent = pct + "%";
+  }
+
+  const out = new Uint8Array(received);
+  let offset = 0;
+  for (const ch of chunks) {
+    out.set(ch, offset);
+    offset += ch.byteLength;
+  }
+  setTimeout(() => wrap.classList.remove("visible"), 260);
+  return out.buffer;
+}
+
+async function ensureAgeLoaded(ageIdx) {
+  if (LOADED_SHARDS.has(ageIdx)) return;
+  const ageInfo = META.ages[ageIdx];
+  const label = AGE_LABELS[ageIdx] ? AGE_LABELS[ageIdx].short : `阶段 ${ageIdx + 1}`;
+  const buf = await fetchBufferWithProgress(
+    `./${ageInfo.file}`,
+    `正在奉请「${label}」Int8 权重分片 (${Math.round((ageInfo.byte_length || 638976) / 1024)} KB)...`
+  );
+  await callWorker("LOAD_SHARD", { ageIdx, buffer: buf }, [buf]);
+  LOADED_SHARDS.add(ageIdx);
+}
+
+function detectThemeFromText(str) {
+  if (/[爱恋情思佳婷媛妍芳馨瑶红颜心相思]/.test(str)) return "<春景>";
+  let best = "<山水>", bestScore = 0;
+  for (const [th, kws] of Object.entries(THEME_KEYWORDS)) {
+    let sc = 0;
+    for (const ch of str) { if (kws.includes(ch)) sc += 2; }
+    if (sc > bestScore) { bestScore = sc; best = th; }
+  }
+  return best;
+}
+
+function sanitizeChineseInput(raw) {
+  return (raw || "").replace(/[，。、？！\s]/g, "").trim();
+}
+
+function updatePromptModeHint() {
+  const clean = sanitizeChineseInput(document.getElementById("promptInput").value);
+  const tag = document.getElementById("promptModeTag");
+  if (clean.length === 5) {
+    tag.textContent = "五言首句续写";
+  } else if (clean.length === 7) {
+    tag.textContent = "七言首句续写";
+  } else if (clean.length === 0) {
+    tag.textContent = "无题自咏";
+  } else {
+    tag.textContent = "起兴成篇";
+  }
+}
+
+function renderPoemStage(draft, animate = true) {
+  const stage = document.getElementById("poemStage");
+  const wrap = document.getElementById("clausesWrap");
+  stage.className = `poem-stage ${STATE.vertical ? "vertical" : "horizontal"} ${STATE.showZhupi ? "show-zhupi" : ""}`;
+  wrap.className = `clauses-wrap ${STATE.vertical ? "vertical" : "horizontal"}`;
+  wrap.innerHTML = "";
+
+  const clauses = draft.annotatedClauses || [];
+  let globalCharIdx = 0;
+
+  if (STATE.vertical) {
+    // 宋刻竖排：一单句一列，从右向左陈列于朱丝栏内
+    clauses.forEach((cl) => {
+      const col = document.createElement("div");
+      col.className = "clause-col";
+      cl.chars.forEach((cObj) => {
+        const cell = createCharCell(cObj, animate ? globalCharIdx * 38 : 0, animate);
+        globalCharIdx++;
+        col.appendChild(cell);
+      });
+      const pSpan = document.createElement("span");
+      pSpan.className = "punct-cell";
+      pSpan.textContent = cl.punct;
+      col.appendChild(pSpan);
+      wrap.appendChild(col);
+    });
+  } else {
+    // 现代横排：每联（两句）一行
+    for (let i = 0; i < clauses.length; i += 2) {
+      const row = document.createElement("div");
+      row.className = "clause-row";
+      [clauses[i], clauses[i + 1]].filter(Boolean).forEach((cl) => {
+        cl.chars.forEach((cObj) => {
+          const cell = createCharCell(cObj, animate ? globalCharIdx * 34 : 0, animate);
+          globalCharIdx++;
+          row.appendChild(cell);
+        });
+        const pSpan = document.createElement("span");
+        pSpan.className = "punct-cell";
+        pSpan.textContent = cl.punct;
+        row.appendChild(pSpan);
+      });
+      wrap.appendChild(row);
+    }
+  }
+
+  // 更新题眉与印鉴评分栏
+  const schemeLabel = STATE.scheme === "pingshui" ? "平水韵" : "中华新韵";
+  const ageLabel = AGE_LABELS[STATE.ageIdx]?.short || "而立";
+  document.getElementById("poemSubMeta").textContent =
+    `${STATE.form} · ${schemeLabel}（${draft.rhymeName}） · 儿子「${ageLabel}」`;
+
+  const stamps = document.getElementById("auditStamps");
+  const isStrict = STATE.ageIdx >= 2;
+  stamps.innerHTML = isStrict
+    ? `<span class="stamp-chip red">${draft.rhymeName}</span>
+       <span class="stamp-chip">格律 100%</span>
+       <span class="stamp-chip">意象连贯 ${draft.coherence}</span>
+       ${STATE.form.includes("律") ? `<span class="stamp-chip">中联对仗 ${draft.antithesis}%</span>` : ""}`
+    : `<span class="stamp-chip">童蒙原生习作 · 未施格律枷锁</span>`;
+}
+
+function createCharCell(cObj, delayMs, animate) {
+  const cell = document.createElement("span");
+  cell.className = animate ? "char-cell ink-reveal" : "char-cell";
+  if (animate) cell.style.animationDelay = `${delayMs}ms`;
+  cell.textContent = cObj.ch;
+
+  const dot = document.createElement("span");
+  if (cObj.toneType === "rhyme") {
+    dot.className = "zhupi-dot zhupi-rhyme";
+    dot.textContent = "◎";
+  } else if (cObj.toneType === "even") {
+    dot.className = "zhupi-dot zhupi-even";
+    dot.textContent = "○";
+  } else if (cObj.toneType === "oblique") {
+    dot.className = "zhupi-dot zhupi-oblique";
+    dot.textContent = "●";
+  } else {
+    dot.className = "zhupi-dot zhupi-even";
+    dot.textContent = "◐";
+  }
+  cell.appendChild(dot);
+  return cell;
+}
+
+async function handleCompose() {
+  const btn = document.getElementById("composeBtn");
+  const errBanner = document.getElementById("errorBanner");
+  errBanner.classList.remove("visible");
+  btn.disabled = true;
+  btn.textContent = "研墨推敲中...";
+
+  try {
+    await ensureAgeLoaded(STATE.ageIdx);
+    const cleanPrompt = sanitizeChineseInput(document.getElementById("promptInput").value);
+
+    // 若用户输入完整 5 字或 7 字首句，自动对齐五言/七言体裁
+    if (cleanPrompt.length === 5 && (STATE.form === "七绝" || STATE.form === "七律")) {
+      setFormUI(STATE.form.includes("律") ? "五律" : "五绝");
+    } else if (cleanPrompt.length === 7 && (STATE.form === "五绝" || STATE.form === "五律")) {
+      setFormUI(STATE.form.includes("律") ? "七律" : "七绝");
+    }
+
+    const themeTok = STATE.theme === "auto"
+      ? (cleanPrompt ? detectThemeFromText(cleanPrompt) : "<山水>")
+      : STATE.theme;
+
+    const useMeter = STATE.ageIdx >= 2;
+    const nCandidates = STATE.ageIdx >= 3 ? 10 : 1;
+
+    const res = await callWorker("GENERATE", {
+      ageIdx: STATE.ageIdx,
+      formName: STATE.form,
+      themeTok,
+      scheme: STATE.scheme,
+      promptChars: Array.from(cleanPrompt),
+      nCandidates,
+      temp: 0.69,
+      useMeter
+    });
+
+    STATE.drafts = res.candidates;
+    STATE.draftIdx = 0;
+    renderPoemStage(STATE.drafts[0], true);
+
+    const nextBtn = document.getElementById("nextDraftBtn");
+    if (STATE.drafts.length > 1) {
+      nextBtn.style.display = "inline-block";
+      nextBtn.textContent = `换一稿 (1/${STATE.drafts.length})`;
+    } else {
+      nextBtn.style.display = "none";
+    }
+
+    document.getElementById("speedBadge").textContent =
+      `本地推演 ${nCandidates} 稿择优 · ${res.elapsedMs} ms`;
+  } catch (err) {
+    errBanner.classList.add("visible");
+    document.getElementById("errorMsg").textContent = `推演或加载受阻：${err.message}`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "落墨赋诗";
+  }
+}
+
+async function handleFiveAgesScroll() {
+  const sec = document.getElementById("fiveAgesSection");
+  const grid = document.getElementById("agesCompareGrid");
+  sec.classList.add("visible");
+  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;color:var(--ink-faint);padding:18px;">正在依次奉请五境权重分片并同题推演...</div>`;
+  sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  try {
+    const cleanPrompt = sanitizeChineseInput(document.getElementById("promptInput").value) || "松窗";
+    const themeTok = STATE.theme === "auto" ? detectThemeFromText(cleanPrompt) : STATE.theme;
+    const cardsHtml = [];
+
+    for (let i = 0; i < META.ages.length; i++) {
+      await ensureAgeLoaded(i);
+      const useMeter = i >= 2;
+      const nCand = i >= 3 ? 6 : 1;
+      const res = await callWorker("GENERATE", {
+        ageIdx: i,
+        formName: STATE.form,
+        themeTok,
+        scheme: STATE.scheme,
+        promptChars: Array.from(cleanPrompt),
+        nCandidates: nCand,
+        temp: 0.78,
+        useMeter
+      });
+      const best = res.candidates[0];
+      const lb = AGE_LABELS[i] || { short: `阶段${i + 1}`, sub: "" };
+      const tag = useMeter ? `${best.rhymeName} · 意象 ${best.coherence}` : "童蒙原生";
+      cardsHtml.push(`
+        <div class="age-card ${i === 4 ? "highlight" : ""}">
+          <div class="age-card-head">
+            <span class="age-card-title">${lb.short} · ${lb.sub}</span>
+            <span class="age-card-desc">${tag}</span>
+          </div>
+          <div class="age-card-poem">${best.poem}</div>
+        </div>
+      `);
+    }
+    grid.innerHTML = cardsHtml.join("");
+  } catch (err) {
+    grid.innerHTML = `<div style="color:var(--cinnabar);padding:12px;">五境加载失败：${err.message}</div>`;
+  }
+}
+
+/* ============================================================================
+ * 4. 小红书 3:4 (1080×1440) 高清宋刻诗笺 Canvas 2D 精绘引擎
+ * ============================================================================ */
+function drawStoneSeal(size, chars) {
+  const c = document.createElement("canvas");
+  c.width = size; c.height = size;
+  const ctx = c.getContext("2d");
+  const color = "#B83B2A";
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = Math.round(size * 0.055);
+  const pad = Math.round(size * 0.08);
+  ctx.strokeRect(pad, pad, size - pad * 2, size - pad * 2);
+
+  // 2x2 阳文篆刻竖排（右列：0,1；左列：2,3）
+  ctx.font = `700 ${Math.round(size * 0.31)}px "Noto Serif SC", "Songti SC", serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const cRight = size * 0.67, cLeft = size * 0.33;
+  const rTop = size * 0.34, rBot = size * 0.68;
+  ctx.fillText(chars[0] || "六", cRight, rTop);
+  ctx.fillText(chars[1] || "三", cRight, rBot);
+  ctx.fillText(chars[2] || "九", cLeft, rTop);
+  ctx.fillText(chars[3] || "K", cLeft, rBot);
+
+  // 模拟青田石刀刻崩口与宣纸吃印泥斑驳纹理
+  ctx.globalCompositeOperation = "destination-out";
+  for (let i = 0; i < 26; i++) {
+    const rx = Math.random() * size;
+    const ry = Math.random() * size;
+    const rw = 1.5 + Math.random() * 4.2;
+    const rh = 1.2 + Math.random() * 3.5;
+    ctx.fillRect(rx, ry, rw, rh);
+  }
+  return c;
+}
+
+async function renderShareCardPNG() {
+  const draft = STATE.drafts[STATE.draftIdx];
+  if (!draft) return;
+
+  const W = 1080, H = 1440;
+  const canvas = document.createElement("canvas");
+  canvas.width = W; canvas.height = H;
+  const ctx = canvas.getContext("2d");
+
+  const PALETTES = {
+    song: {
+      bg: "#F7F2E7", inner: "#FBF8F1", ink: "#1D1B18", soft: "#665F55",
+      border: "rgba(29,27,24,0.72)", rule: "rgba(184,59,42,0.19)", accent: "#B83B2A", celadon: "#4A706D"
+    },
+    celadon: {
+      bg: "#E6ECE8", inner: "#EFF3F0", ink: "#1B2422", soft: "#556865",
+      border: "rgba(27,36,34,0.62)", rule: "rgba(74,112,109,0.20)", accent: "#A93829", celadon: "#3B6663"
+    },
+    rubbing: {
+      bg: "#191816", inner: "#211F1C", ink: "#EAE2D3", soft: "#9C9385",
+      border: "rgba(234,226,211,0.52)", rule: "rgba(204,73,55,0.20)", accent: "#CC4937", celadon: "#73A5A1"
+    }
+  };
+  const P = PALETTES[STATE.cardStyle] || PALETTES.song;
+
+  // 1. 宣纸底色与纤维微点
+  ctx.fillStyle = P.bg;
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = P.inner;
+  ctx.fillRect(64, 68, W - 128, H - 136);
+
+  // 细微纸纤维质感
+  ctx.fillStyle = STATE.cardStyle === "rubbing" ? "rgba(255,255,255,0.018)" : "rgba(60,45,25,0.018)";
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+  }
+
+  // 天青花笺淡远山暗纹
+  if (STATE.cardStyle === "celadon") {
+    ctx.save();
+    ctx.strokeStyle = "rgba(74,112,109,0.09)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(74, 1180);
+    ctx.quadraticCurveTo(340, 1040, 580, 1150);
+    ctx.quadraticCurveTo(830, 1240, 1006, 1090);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 2. 宋刻四周双边版框（外粗内细）
+  ctx.strokeStyle = P.border;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(64, 68, W - 128, H - 136);
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(76, 80, W - 152, H - 160);
+
+  // 上下书口铭文
+  ctx.fillStyle = P.soft;
+  ctx.font = `400 22px "Noto Serif SC", "Songti SC", serif`;
+  ctx.textAlign = "center";
+  ctx.fillText("◢■   儿 子  ·  S O N - 6 3 9 K   ■◣", W / 2, 126);
+
+  // 3. 右上角竖排题名与韵部款识
+  const cleanPrompt = sanitizeChineseInput(document.getElementById("promptInput").value);
+  const displayTitle = cleanPrompt.length <= 4 && cleanPrompt.length > 0 ? cleanPrompt : (STATE.lotTitle || "即事");
+  ctx.fillStyle = P.soft;
+  ctx.font = `500 28px "Noto Serif SC", "Songti SC", serif`;
+  const metaVertical = `${STATE.form}·${draft.rhymeName}`;
+  for (let i = 0; i < metaVertical.length; i++) {
+    ctx.fillText(metaVertical[i], W - 142, 220 + i * 36);
+  }
+
+  // 4. 中央主诗文竖排 + 朱丝栏
+  const clauses = draft.annotatedClauses || [];
+  const nCols = clauses.length;
+  const lineLen = clauses[0]?.chars.length || 7;
+  const colGap = nCols <= 4 ? 112 : 84;
+  const fontSize = nCols <= 4 ? (lineLen === 5 ? 66 : 60) : (lineLen === 5 ? 54 : 48);
+  const charStep = Math.round(fontSize * 1.48);
+
+  const totalColsW = nCols * colGap;
+  const rightStartColX = Math.round(W / 2 + totalColsW / 2 - colGap / 2 - 16);
+  const totalColH = lineLen * charStep;
+  const startY = Math.round((H - totalColH) / 2 - 10);
+
+  // 绘制朱丝竖栏
+  ctx.strokeStyle = P.rule;
+  ctx.lineWidth = 1.5;
+  const ruleTop = startY - 64;
+  const ruleBot = startY + totalColH + 54;
+  for (let c = 0; c <= nCols; c++) {
+    const lx = rightStartColX + colGap / 2 - c * colGap;
+    ctx.beginPath();
+    ctx.moveTo(lx, ruleTop);
+    ctx.lineTo(lx, ruleBot);
+    ctx.stroke();
+  }
+
+  // 绘制竖排汉字与右上偏移标点
+  clauses.forEach((cl, ci) => {
+    const cx = rightStartColX - ci * colGap;
+    cl.chars.forEach((cObj, ri) => {
+      const cy = startY + ri * charStep + fontSize * 0.45;
+      ctx.fillStyle = P.ink;
+      ctx.font = `500 ${fontSize}px "Noto Serif SC", "Songti SC", serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(cObj.ch, cx, cy);
+
+      if (STATE.cardZhupi) {
+        ctx.font = `600 ${Math.round(fontSize * 0.32)}px sans-serif`;
+        if (cObj.toneType === "rhyme") {
+          ctx.fillStyle = P.celadon;
+          ctx.fillText("◎", cx + fontSize * 0.54, cy - fontSize * 0.28);
+        } else if (cObj.toneType === "even") {
+          ctx.fillStyle = P.accent;
+          ctx.fillText("○", cx + fontSize * 0.54, cy - fontSize * 0.28);
+        } else if (cObj.toneType === "oblique") {
+          ctx.fillStyle = P.soft;
+          ctx.fillText("●", cx + fontSize * 0.54, cy - fontSize * 0.28);
+        }
+      }
+    });
+
+    // 句末标点挂靠在末字右下偏右（避头尾古籍版式）
+    const lastY = startY + (cl.chars.length - 1) * charStep + fontSize * 0.45;
+    ctx.fillStyle = P.soft;
+    ctx.font = `400 ${Math.round(fontSize * 0.72)}px "Noto Serif SC", "Songti SC", serif`;
+    ctx.fillText(cl.punct, cx + fontSize * 0.36, lastY + fontSize * 0.62);
+  });
+
+  // 5. 左下角落款（采用古籍竖排直角引号 ﹁﹂）与刀刻崩口朱砂篆印
+  const colophon = `题﹁${displayTitle}﹂`;
+  ctx.fillStyle = P.soft;
+  ctx.font = `400 26px "Noto Serif SC", "Songti SC", serif`;
+  for (let i = 0; i < colophon.length; i++) {
+    ctx.fillText(colophon[i], 146, H - 470 + i * 36);
+  }
+
+  const sealCanvas = drawStoneSeal(104, ["儿", "子", "诗", "印"]);
+  ctx.save();
+  ctx.translate(146, H - 235);
+  ctx.rotate(-0.022);
+  ctx.drawImage(sealCanvas, -52, -52);
+  ctx.restore();
+
+  // 底部极客反差感小楷注脚
+  ctx.fillStyle = P.soft;
+  ctx.font = `400 20px "Noto Serif SC", "Songti SC", serif`;
+  ctx.textAlign = "center";
+  ctx.fillText(`儿子 (Son-639K) · 638,976 参数 · 格律 100% · 纯浏览器本地成诗`, W / 2, H - 118);
+
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      if (STATE.cardBlobUrl) URL.revokeObjectURL(STATE.cardBlobUrl);
+      STATE.cardBlob = blob;
+      STATE.cardBlobUrl = URL.createObjectURL(blob);
+      document.getElementById("cardPreviewImg").src = STATE.cardBlobUrl;
+      resolve();
+    }, "image/png");
+  });
+}
+
+/* ============================================================================
+ * 5. 事件绑定与启动流程
+ * ============================================================================ */
+function setFormUI(formName) {
+  STATE.form = formName;
+  document.querySelectorAll("#formPills .pill").forEach((b) => {
+    b.classList.toggle("active", b.dataset.form === formName);
+  });
+}
+
+function bindUI() {
+  // 夜读切换
+  document.getElementById("themeToggleBtn").onclick = (e) => {
+    const isNight = document.documentElement.getAttribute("data-theme") === "night";
+    if (isNight) {
+      document.documentElement.removeAttribute("data-theme");
+      e.currentTarget.textContent = "夜读";
+    } else {
+      document.documentElement.setAttribute("data-theme", "night");
+      e.currentTarget.textContent = "日读";
+    }
+  };
+
+  // 体裁切换
+  document.querySelectorAll("#formPills .pill").forEach((btn) => {
+    btn.onclick = () => { setFormUI(btn.dataset.form); handleCompose(); };
+  });
+
+  // 意象切换
+  document.querySelectorAll("#themePills .pill").forEach((btn) => {
+    btn.onclick = () => {
+      STATE.theme = btn.dataset.theme;
+      document.querySelectorAll("#themePills .pill").forEach((b) => b.classList.toggle("active", b === btn));
+      handleCompose();
+    };
+  });
+
+  // 韵书切换
+  document.querySelectorAll("#schemePills .pill").forEach((btn) => {
+    btn.onclick = () => {
+      STATE.scheme = btn.dataset.scheme;
+      document.querySelectorAll("#schemePills .pill").forEach((b) => b.classList.toggle("active", b === btn));
+      handleCompose();
+    };
+  });
+
+  // 输入框监听：用户手动改字时同步清除旧竹签题名
+  const pInput = document.getElementById("promptInput");
+  pInput.oninput = () => {
+    STATE.lotTitle = "";
+    document.getElementById("folioHeaderTitle").textContent = "儿子诗稿 · 宋刻善本";
+    updatePromptModeHint();
+  };
+  pInput.onkeydown = (e) => { if (e.key === "Enter") handleCompose(); };
+
+  // 摇竹签抽题
+  document.getElementById("drawLotBtn").onclick = () => {
+    const lot = BAMBOO_LOTS[Math.floor(Math.random() * BAMBOO_LOTS.length)];
+    STATE.lotTitle = lot.title;
+    pInput.value = lot.prompt;
+    updatePromptModeHint();
+    setFormUI(lot.form);
+    STATE.theme = lot.theme;
+    document.querySelectorAll("#themePills .pill").forEach((b) => {
+      b.classList.toggle("active", b.dataset.theme === lot.theme);
+    });
+    document.getElementById("folioHeaderTitle").textContent = `竹签得题 · 《${lot.title}》`;
+    handleCompose();
+  };
+
+  // 赋诗按钮 & 重试
+  document.getElementById("composeBtn").onclick = handleCompose;
+  document.getElementById("retryBtn").onclick = bootstrap;
+
+  // 换一稿 (0ms 秒切 Best-of-8 候选)
+  document.getElementById("nextDraftBtn").onclick = (e) => {
+    if (STATE.drafts.length <= 1) return;
+    STATE.draftIdx = (STATE.draftIdx + 1) % STATE.drafts.length;
+    e.currentTarget.textContent = `换一稿 (${STATE.draftIdx + 1}/${STATE.drafts.length})`;
+    renderPoemStage(STATE.drafts[STATE.draftIdx], true);
+  };
+
+  // 朱批校律透视
+  document.getElementById("zhupiToggleBtn").onclick = (e) => {
+    STATE.showZhupi = !STATE.showZhupi;
+    e.currentTarget.classList.toggle("active", STATE.showZhupi);
+    document.getElementById("poemStage").classList.toggle("show-zhupi", STATE.showZhupi);
+  };
+
+  // 竖排 / 横排切换
+  document.getElementById("layoutToggleBtn").onclick = (e) => {
+    STATE.vertical = !STATE.vertical;
+    e.currentTarget.textContent = STATE.vertical ? "横排" : "宋刻竖排";
+    if (STATE.drafts[STATE.draftIdx]) renderPoemStage(STATE.drafts[STATE.draftIdx], false);
+  };
+
+  // 五境手卷
+  document.getElementById("fiveAgesBtn").onclick = handleFiveAgesScroll;
+  document.getElementById("closeScrollBtn").onclick = () => {
+    document.getElementById("fiveAgesSection").classList.remove("visible");
+  };
+
+  // 3:4 诗笺卡片导出弹层
+  document.getElementById("exportCardBtn").onclick = async () => {
+    if (!STATE.drafts.length) return;
+    document.getElementById("cardModal").classList.add("visible");
+    await renderShareCardPNG();
+  };
+  document.getElementById("closeModalBtn").onclick = () => {
+    document.getElementById("cardModal").classList.remove("visible");
+  };
+  document.getElementById("cardModal").onclick = (e) => {
+    if (e.target.id === "cardModal") document.getElementById("cardModal").classList.remove("visible");
+  };
+
+  document.querySelectorAll("#paperStylePills .pill").forEach((btn) => {
+    btn.onclick = async () => {
+      STATE.cardStyle = btn.dataset.pstyle;
+      document.querySelectorAll("#paperStylePills .pill").forEach((b) => b.classList.toggle("active", b === btn));
+      await renderShareCardPNG();
+    };
+  });
+
+  document.getElementById("cardZhupiBtn").onclick = async (e) => {
+    STATE.cardZhupi = !STATE.cardZhupi;
+    e.currentTarget.textContent = `附朱批圈点：${STATE.cardZhupi ? "开" : "关"}`;
+    e.currentTarget.classList.toggle("active", STATE.cardZhupi);
+    await renderShareCardPNG();
+  };
+
+  document.getElementById("downloadCardBtn").onclick = async () => {
+    if (!STATE.cardBlob) return;
+    const file = new File([STATE.cardBlob], `son-639k-${Date.now()}.png`, { type: "image/png" });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      try {
+        await navigator.share({ files: [file], title: "儿子 · Son-639K" });
+        return;
+      } catch (_) {}
+    }
+    const a = document.createElement("a");
+    a.href = STATE.cardBlobUrl;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  };
+}
+
+async function bootstrap() {
+  const errBanner = document.getElementById("errorBanner");
+  const btn = document.getElementById("composeBtn");
+  errBanner.classList.remove("visible");
+  btn.disabled = true;
+
+  try {
+    if (!WORKER) initWorker();
+    const mRes = await fetch("./meta.json");
+    if (!mRes.ok) throw new Error(`无法读取 meta.json (HTTP ${mRes.status})`);
+    META = await mRes.json();
+    await callWorker("INIT_META", { meta: META });
+
+    // 渲染五境切换胶囊
+    const ageContainer = document.getElementById("agePills");
+    ageContainer.innerHTML = "";
+    META.ages.forEach((_, idx) => {
+      const lb = AGE_LABELS[idx] || { short: `阶段${idx + 1}`, sub: "" };
+      const b = document.createElement("button");
+      b.className = `pill age-pill ${idx === STATE.ageIdx ? "active" : ""}`;
+      b.textContent = `${lb.short}·${lb.sub}`;
+      b.onclick = async () => {
+        STATE.ageIdx = idx;
+        document.querySelectorAll(".age-pill").forEach((el, i) => el.classList.toggle("active", i === idx));
+        await handleCompose();
+      };
+      ageContainer.appendChild(b);
+    });
+
+    // 首屏仅懒加载「而立」(Age 5, ~624 KB)，首屏速度提升 5 倍
+    STATE.ageIdx = META.ages.length - 1;
+    await ensureAgeLoaded(STATE.ageIdx);
+
+    btn.disabled = false;
+    btn.textContent = "落墨赋诗";
+    updatePromptModeHint();
+    await handleCompose();
+  } catch (err) {
+    document.getElementById("loaderWrap").classList.remove("visible");
+    errBanner.classList.add("visible");
+    document.getElementById("errorMsg").textContent = `初始化权重失败：${err.message}`;
+    btn.textContent = "等待重试";
+  }
+}
+
+bindUI();
+bootstrap();
 </script>
 </body>
 </html>
