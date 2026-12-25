@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Son-639K-CN · 赋诗采样器 (Browser Transformer)</title>
+<style>
+  :root { --bg:#0b1120; --card:#111827; --border:#1f2937; --text:#f3f4f6; --muted:#9ca3af; --accent:#38bdf8; --emerald:#34d399; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Noto Sans SC","PingFang SC",sans-serif; background:var(--bg); color:var(--text); min-height:100vh; display:flex; justify-content:center; padding:32px 16px; }
+  .wrap { width:100%; max-width:740px; }
+  h1 { font-size:1.75rem; margin:0 0 6px; letter-spacing:-0.02em; }
+  .sub { color:var(--muted); font-size:0.92rem; margin:0 0 22px; line-height:1.5; }
+  .badge { display:inline-block; background:#1e293b; border:1px solid #334155; color:var(--accent); font-size:0.78rem; padding:3px 9px; border-radius:999px; margin-right:6px; margin-bottom:10px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:14px; padding:20px; margin-bottom:16px; }
+  .ages { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .age-btn { background:#1e293b; color:#cbd5e1; border:1px solid #334155; border-radius:9px; padding:7px 12px; cursor:pointer; font-size:0.86rem; transition:all .15s; }
+  .age-btn.active { background:#0284c7; border-color:#38bdf8; color:#fff; font-weight:600; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  input[type=text] { flex:1; min-width:160px; background:#0f172a; border:1px solid #334155; color:#fff; border-radius:9px; padding:10px 14px; font-size:1rem; }
+  button.primary { background:var(--emerald); color:#052e16; border:none; border-radius:9px; padding:10px 20px; font-size:0.95rem; font-weight:700; cursor:pointer; }
+  button.primary:disabled { opacity:0.5; cursor:not-allowed; }
+  .slider-row { display:flex; align-items:center; gap:12px; margin-top:14px; color:var(--muted); font-size:0.86rem; }
+  .poem-box { background:#090d16; border:1px solid #1e293b; border-radius:12px; padding:24px; min-height:160px; font-family:"Noto Serif SC","Songti SC","STSong",serif; font-size:1.35rem; line-height:2.05; letter-spacing:0.12em; white-space:pre-wrap; text-align:center; }
+  .status { font-size:0.82rem; color:var(--muted); margin-top:10px; display:flex; justify-content:space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div>
+    <span class="badge">638,976 Params</span>
+    <span class="badge">100% Pure JS Transformer</span>
+    <span class="badge">Zero Backend</span>
+  </div>
+  <h1>Son-639K-CN · 赋诗采样器</h1>
+  <p class="sub">精确对标 OpenAI EIM-1 报告《A Sonnet for Another Machine》中的 638,976 参数 “Daughter” 模型。本页面直接在你的浏览器中运行 Int8 量化的 4 层中文诗歌 Transformer。</p>
+
+  <div class="card">
+    <div class="ages" id="ages"></div>
+    <div class="row">
+      <input id="prompt" type="text" value="春风" maxlength="12" placeholder="输入起兴词（如：春风、明月、秋水、长安）" />
+      <button class="primary" id="runBtn" disabled>加载权重中...</button>
+    </div>
+    <div class="slider-row">
+      <span>采样温度 Temperature: <strong id="tempVal">0.78</strong></span>
+      <input id="temp" type="range" min="0.4" max="1.2" step="0.02" value="0.78" />
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="poem-box" id="output">正在加载 638,976 参数 Int8 权重...</div>
+    <div class="status">
+      <span id="metaInfo">初始化中</span>
+      <span id="speedInfo"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+let META = null, RAW_INT8 = null, ACTIVE_AGE = 4, WEIGHTS = null;
+const STOI = {};
+
+function dequant(info) {
+  const out = new Float32Array(info.length);
+  const s = info.scale, off = info.offset;
+  for (let i = 0; i < info.length; i++) out[i] = RAW_INT8[off + i] * s;
+  return out;
+}
+
+function loadAge(idx) {
+  ACTIVE_AGE = idx;
+  const t = META.ages[idx].tensors;
+  const W = {};
+  for (const k of Object.keys(t)) W[k] = dequant(t[k]);
+  WEIGHTS = W;
+  document.querySelectorAll('.age-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  document.getElementById('metaInfo').textContent = `当前权重：${META.ages[idx].name} · ${META.n_params.toLocaleString()} 参数`;
+}
+
+function layerNorm(x, T, C, g, b) {
+  const out = new Float32Array(T * C);
+  for (let t = 0; t < T; t++) {
+    const o = t * C;
+    let mean = 0;
+    for (let i = 0; i < C; i++) mean += x[o + i];
+    mean /= C;
+    let v = 0;
+    for (let i = 0; i < C; i++) { const d = x[o + i] - mean; v += d * d; }
+    const inv = 1 / Math.sqrt(v / C + 1e-5);
+    for (let i = 0; i < C; i++) out[o + i] = (x[o + i] - mean) * inv * g[i] + b[i];
+  }
+  return out;
+}
+
+function linear(x, T, inD, W, outD) {
+  const out = new Float32Array(T * outD);
+  for (let t = 0; t < T; t++) {
+    const xo = t * inD, oo = t * outD;
+    for (let j = 0; j < outD; j++) {
+      let sum = 0;
+      const wo = j * inD;
+      for (let i = 0; i < inD; i++) sum += x[xo + i] * W[wo + i];
+      out[oo + j] = sum;
+    }
+  }
+  return out;
+}
+
+function gelu(x) {
+  const c = Math.sqrt(2 / Math.PI);
+  for (let i = 0; i < x.length; i++) {
+    const v = x[i];
+    x[i] = 0.5 * v * (1 + Math.tanh(c * (v + 0.044715 * v * v * v)));
+  }
+  return x;
+}
+
+function forwardLastLogits(ids) {
+  const cfg = META.config;
+  const C = cfg.d_model, H = cfg.n_heads, D = C / H, FF = cfg.d_ff, V = cfg.vocab_size;
+  const T = ids.length;
+  const x = new Float32Array(T * C);
+  const wte = WEIGHTS['wte.weight'], wpe = WEIGHTS['wpe.weight'];
+  for (let t = 0; t < T; t++) {
+    const tid = ids[t];
+    for (let i = 0; i < C; i++) x[t * C + i] = wte[tid * C + i] + wpe[t * C + i];
+  }
+
+  for (let l = 0; l < cfg.n_layers; l++) {
+    const p = `blocks.${l}.`;
+    const ln1 = layerNorm(x, T, C, WEIGHTS[p+'ln1.weight'], WEIGHTS[p+'ln1.bias']);
+    const qkv = linear(ln1, T, C, WEIGHTS[p+'attn.c_attn.weight'], 3 * C);
+    const attnOut = new Float32Array(T * C);
+    const scale = 1 / Math.sqrt(D);
+
+    for (let h = 0; h < H; h++) {
+      const ho = h * D;
+      for (let t = 0; t < T; t++) {
+        const scores = new Float32Array(t + 1);
+        let maxS = -1e9;
+        for (let s = 0; s <= t; s++) {
+          let dot = 0;
+          const qo = t * 3 * C + ho, ko = s * 3 * C + C + ho;
+          for (let d = 0; d < D; d++) dot += qkv[qo + d] * qkv[ko + d];
+          scores[s] = dot * scale;
+          if (scores[s] > maxS) maxS = scores[s];
+        }
+        let sumE = 0;
+        for (let s = 0; s <= t; s++) { scores[s] = Math.exp(scores[s] - maxS); sumE += scores[s]; }
+        for (let s = 0; s <= t; s++) scores[s] /= sumE;
+        const oo = t * C + ho;
+        for (let s = 0; s <= t; s++) {
+          const vo = s * 3 * C + 2 * C + ho, w = scores[s];
+          for (let d = 0; d < D; d++) attnOut[oo + d] += w * qkv[vo + d];
+        }
+      }
+    }
+    const proj = linear(attnOut, T, C, WEIGHTS[p+'attn.c_proj.weight'], C);
+    for (let i = 0; i < T * C; i++) x[i] += proj[i];
+
+    const ln2 = layerNorm(x, T, C, WEIGHTS[p+'ln2.weight'], WEIGHTS[p+'ln2.bias']);
+    const h1 = gelu(linear(ln2, T, C, WEIGHTS[p+'mlp.fc1.weight'], FF));
+    const h2 = linear(h1, T, FF, WEIGHTS[p+'mlp.fc2.weight'], C);
+    for (let i = 0; i < T * C; i++) x[i] += h2[i];
+  }
+
+  const lnf = layerNorm(x, T, C, WEIGHTS['ln_f.weight'], WEIGHTS['ln_f.bias']);
+  const last = lnf.subarray((T - 1) * C, T * C);
+  const logits = new Float32Array(V);
+  for (let v = 0; v < V; v++) {
+    let dot = 0, wo = v * C;
+    for (let i = 0; i < C; i++) dot += last[i] * wte[wo + i];
+    logits[v] = dot;
+  }
+  return logits;
+}
+
+function sampleNext(logits, seenSet, punctSet, temp) {
+  const V = logits.length;
+  const arr = [];
+  for (let i = 0; i < V; i++) {
+    if (i === 0 || i === 3) continue;
+    let v = logits[i] / temp;
+    if (seenSet.has(i) && !punctSet.has(i) && i !== 2) v = v > 0 ? v / 1.18 : v * 1.18;
+    arr.push([i, v]);
+  }
+  arr.sort((a, b) => b[1] - a[1]);
+  const top = arr.slice(0, 30);
+  const maxV = top[0][1];
+  let sum = 0;
+  const probs = top.map(([id, v]) => { const p = Math.exp(v - maxV); sum += p; return [id, p]; });
+  let cum = 0, cut = [];
+  for (const [id, p] of probs) {
+    const np = p / sum;
+    cut.push([id, np]);
+    cum += np;
+    if (cum >= 0.90) break;
+  }
+  let r = Math.random() * cum;
+  for (const [id, p] of cut) { r -= p; if (r <= 0) return id; }
+  return cut[0][0];
+}
+
+async function runGeneration() {
+  const btn = document.getElementById('runBtn');
+  const outEl = document.getElementById('output');
+  const temp = parseFloat(document.getElementById('temp').value);
+  const promptStr = document.getElementById('prompt').value.trim() || '春风';
+  btn.disabled = true;
+  outEl.textContent = promptStr;
+
+  const ids = [1];
+  for (const ch of promptStr) ids.push(STOI[ch] ?? 3);
+  const punctSet = new Set(['，', '。', '\n'].map(c => STOI[c]).filter(x => x !== undefined));
+
+  const t0 = performance.now();
+  let genCount = 0;
+  for (let step = 0; step < 50; step++) {
+    const ctx = ids.slice(-META.config.block_size);
+    const logits = forwardLastLogits(ctx);
+    const nextId = sampleNext(logits, new Set(ids), punctSet, temp);
+    ids.push(nextId);
+    genCount++;
+    if (nextId === 2) break;
+    const tok = META.itos[nextId];
+    if (tok && !tok.startsWith('<')) outEl.textContent += tok;
+    await new Promise(r => setTimeout(r, 10));
+  }
+  const dt = ((performance.now() - t0) / 1000).toFixed(2);
+  document.getElementById('speedInfo').textContent = `浏览器实时推理：${genCount} tokens / ${dt}s`;
+  btn.disabled = false;
+}
+
+async function init() {
+  const [mRes, bRes] = await Promise.all([fetch('./meta.json'), fetch('./weights_int8.bin')]);
+  META = await mRes.json();
+  RAW_INT8 = new Int8Array(await bRes.arrayBuffer());
+  META.itos.forEach((ch, i) => { STOI[ch] = i; });
+
+  const agesDiv = document.getElementById('ages');
+  META.ages.forEach((a, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'age-btn';
+    btn.textContent = a.name.split(' (')[0];
+    btn.onclick = () => loadAge(i);
+    agesDiv.appendChild(btn);
+  });
+  loadAge(META.ages.length - 1);
+  document.getElementById('runBtn').disabled = false;
+  document.getElementById('runBtn').textContent = '赋诗一首';
+  document.getElementById('output').textContent = '权重就绪，点击「赋诗一首」开始浏览器端推理。';
+}
+
+document.getElementById('runBtn').onclick = runGeneration;
+document.getElementById('temp').oninput = e => { document.getElementById('tempVal').textContent = e.target.value; };
+init();
+</script>
+</body>
+</html>
